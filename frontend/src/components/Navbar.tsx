@@ -1,32 +1,131 @@
+
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Plane } from "lucide-react";
+import {
+  Compass,
+  Menu,
+  X,
+  ArrowUpRight,
+} from "lucide-react";
 
 export default function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const closeMenu = () => setMenuOpen(false);
+
   return (
-    <nav className="flex items-center justify-between border-b bg-white px-6 py-4">
-      <Link to="/" className="flex items-center gap-2">
-        <Plane className="text-indigo-600" size={28} />
-        <span className="text-xl font-bold text-gray-900">
-          TripSync AI
-        </span>
-      </Link>
+    <nav className="site-navbar">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-8">
 
-      <div className="flex items-center gap-5">
-        <Link to="/" className="text-gray-600 hover:text-indigo-600">
-          Home
-        </Link>
-
-        <Link to="/login" className="text-gray-600 hover:text-indigo-600">
-          Login
-        </Link>
-
+        {/* Logo */}
         <Link
-          to="/register"
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-white"
+          to="/"
+          onClick={closeMenu}
+          className="flex items-center gap-2.5"
         >
-          Get Started
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174d42] text-white shadow-md">
+            <Compass size={23} />
+          </div>
+
+          <div>
+            <span className="block text-xl font-extrabold tracking-tight text-[#193b35]">
+              Voyage<span className="text-[#75a995]">AI</span>
+            </span>
+            <span className="block text-[9px] font-semibold uppercase tracking-[2px] text-[#89958d]">
+              Travel together
+            </span>
+          </div>
         </Link>
+
+        {/* Desktop navigation */}
+        <div className="hidden items-center gap-9 md:flex">
+          <a href="/#features" className="nav-link">
+            Features
+          </a>
+
+          <a href="/#how-it-works" className="nav-link">
+            How it works
+          </a>
+
+          <a href="/#about" className="nav-link">
+            About
+          </a>
+        </div>
+
+        {/* Desktop actions */}
+        <div className="hidden items-center gap-5 md:flex">
+          <Link
+            to="/login"
+            className="nav-link"
+          >
+            Login
+          </Link>
+
+          <Link to="/register" className="btn-primary">
+            Get Started
+            <ArrowUpRight size={16} />
+          </Link>
+        </div>
+
+        {/* Mobile menu button */}
+        <button
+          type="button"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(!menuOpen)}
+          className="rounded-lg border border-[#e3e9e3] p-2 text-[#174d42] md:hidden"
+        >
+          {menuOpen ? <X size={22} /> : <Menu size={22} />}
+        </button>
       </div>
+
+      {/* Mobile navigation */}
+      {menuOpen && (
+        <div className="border-t border-[#e8ece7] bg-[#f8f8f3] px-5 py-5 md:hidden">
+          <div className="flex flex-col gap-5">
+            <a
+              href="/#features"
+              onClick={closeMenu}
+              className="nav-link"
+            >
+              Features
+            </a>
+
+            <a
+              href="/#how-it-works"
+              onClick={closeMenu}
+              className="nav-link"
+            >
+              How it works
+            </a>
+
+            <a
+              href="/#about"
+              onClick={closeMenu}
+              className="nav-link"
+            >
+              About
+            </a>
+
+            <Link
+              to="/login"
+              onClick={closeMenu}
+              className="nav-link"
+            >
+              Login
+            </Link>
+
+            <Link
+              to="/register"
+              onClick={closeMenu}
+              className="btn-primary"
+            >
+              Get Started
+              <ArrowUpRight size={16} />
+            </Link>
+          </div>
+        </div>
+      )}
     </nav>
   );
 }
