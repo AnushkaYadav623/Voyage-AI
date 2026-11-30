@@ -431,6 +431,761 @@ When he nothing shines upon,
 Then you show your little light,
 Twinkle, twinkle, all the night.
 
+
+
+
+
+
+
+
+
+
+
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+from itertools import islice
+
+with open("your_file.txt", "r", encoding="utf-8") as file:
+  while True:
+    # Grab the next 1,000 lines
+    chunk = list(islice(file, 1000))
+    if not chunk:
+      break
+    # Process your 1,000 lines here
+    print(f"Read {len(chunk)} lines")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 Then the traveler in the dark
 Thanks you for your tiny spark,
 How could he see where to go,
