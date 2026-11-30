@@ -29,14 +29,17 @@ export default function Dashboard() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const localTrips = JSON.parse(
+      localStorage.getItem("voyageTrips") || "[]"
+    );
+
     api.get("/trips/my-trips")
       .then((response) => {
         const data = response.data?.data ?? response.data;
-        setTrips(Array.isArray(data) ? data : []);
+        setTrips(Array.isArray(data) ? data : localTrips);
       })
       .catch(() => {
-        setTrips(sampleTrips);
-        setError("Your trips could not be synced. You can still explore the dashboard.");
+        setTrips(localTrips);
       })
       .finally(() => setLoading(false));
   }, []);

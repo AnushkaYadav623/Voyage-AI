@@ -22,20 +22,23 @@ export default function JoinTrip() {
     event.preventDefault();
     setError("");
 
-    const code = inviteCode.trim();
+    const code = inviteCode.trim().toUpperCase();
 
-    if (code.length < 4) {
-      setError("Please enter a valid invitation code.");
+    const savedTrips = JSON.parse(
+      localStorage.getItem("voyageTrips") || "[]"
+    );
+
+    const matchedTrip = savedTrips.find(
+      (trip: { inviteCode: string }) =>
+        trip.inviteCode.toUpperCase() === code
+    );
+
+    if (!matchedTrip) {
+      setError("Invalid invitation code. Please check and try again.");
       return;
     }
 
-    // Temporary frontend-only implementation.
-    // Actual invitation verification will be connected to the backend later.
-    console.log("Invitation code:", code);
-
-    setError(
-      "Invitation verification will be available after backend integration."
-    );
+    navigate(`/trips/${matchedTrip.id}`);
   };
 
   return (

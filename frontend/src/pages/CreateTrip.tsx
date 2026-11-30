@@ -64,19 +64,30 @@ export default function CreateTrip() {
       return;
     }
 
-    // Temporary frontend-only implementation.
-    // Backend integration will be added later.
+    const tripId = Date.now().toString();
+
     const tripData = {
-      ...form,
+      id: tripId,
+      name: form.tripName,
+      destination: form.destination,
+      startDate: form.startDate,
+      endDate: form.endDate,
       budget: Number(form.budget),
       travelers: Number(form.travelers),
       interests: selectedInterests,
+      inviteCode: `VOYAGE${tripId.slice(-4)}`,
     };
 
-    console.log("Trip details:", tripData);
+    const savedTrips = JSON.parse(
+      localStorage.getItem("voyageTrips") || "[]"
+    );
 
-    alert("Trip details validated! Backend integration will be added next.");
-    navigate("/dashboard");
+    localStorage.setItem(
+      "voyageTrips",
+      JSON.stringify([...savedTrips, tripData])
+    );
+
+    navigate(`/trips/${tripId}`);
   };
 
   return (
