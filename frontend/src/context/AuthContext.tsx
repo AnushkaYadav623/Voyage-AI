@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useContext,
@@ -23,8 +24,22 @@ export function AuthProvider({
   children: ReactNode;
 }) {
   const [user, setUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem("user");
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const token = localStorage.getItem("token");
+      const savedUser = localStorage.getItem("user");
+
+      if (!token || !savedUser || token === "undefined") {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        return null;
+      }
+
+      return JSON.parse(savedUser) as User;
+    } catch {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      return null;
+    }
   });
 
   const login = (token: string, user: User) => {
