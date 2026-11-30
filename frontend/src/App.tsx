@@ -12,6 +12,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
+import CreateTrip from "./pages/CreateTrip";
 
 // Temporary pages until their full implementations are added.
 function Placeholder({ title }: { title: string }) {
@@ -41,7 +42,7 @@ function AppRoutes() {
       <Route element={<ProtectedLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
 
-        <Route path="/create-trip" element={<Placeholder title="Create Trip" />} />
+        <Route path="/create-trip" element={<CreateTrip />} />
         <Route path="/join-trip" element={<Placeholder title="Join Trip" />} />
 
         <Route path="/trips/:tripId" element={<Placeholder title="Trip Workspace" />} />
