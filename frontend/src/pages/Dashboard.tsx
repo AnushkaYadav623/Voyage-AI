@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -11,6 +10,7 @@ import {
   ArrowRight,
   Sparkles,
   Plane,
+  Bell,
 } from "lucide-react";
 
 import api from "../services/api";
@@ -124,12 +124,21 @@ export default function Dashboard() {
               link="/create-trip"
               action="Create trip"
             />
+
             <QuickAction
               icon={<LogIn size={22} />}
               title="Join a group trip"
               description="Have an invitation code? Join your group."
               link="/join-trip"
               action="Join trip"
+            />
+
+            <QuickAction
+              icon={<Bell size={22} />}
+              title="Notifications"
+              description="Stay updated with your trip activities and group updates."
+              link="/notifications"
+              action="View notifications"
             />
           </div>
         </section>

@@ -22,6 +22,7 @@ import Conflicts from "./pages/Conflicts";
 import Itinerary from "./pages/Itinerary";
 import ModifyTrip from "./pages/ModifyTrip";
 import Expenses from "./pages/Expenses";
+import Notifications from "./pages/Notifications";
 
 // Temporary pages until their full implementations are added.
 function Placeholder({ title }: { title: string }) {
@@ -62,7 +63,7 @@ function AppRoutes() {
         <Route path="/itinerary/:tripId" element={<Itinerary />} />
         <Route path="/modify-trip/:tripId" element={<ModifyTrip />} />
         <Route path="/expenses/:tripId" element={<Expenses />} />
-        <Route path="/notifications" element={<Placeholder title="Notifications" />} />
+        <Route path="/notifications" element={<Notifications />} />
         <Route path="/profile" element={<Placeholder title="Profile" />} />
       </Route>
 
