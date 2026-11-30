@@ -11,6 +11,7 @@ import {
   Sparkles,
   Plane,
   Bell,
+  UserRound,
 } from "lucide-react";
 
 import api from "../services/api";
@@ -139,6 +140,14 @@ export default function Dashboard() {
               description="Stay updated with your trip activities and group updates."
               link="/notifications"
               action="View notifications"
+            />
+
+            <QuickAction
+              icon={<UserRound size={22} />}
+              title="My Profile"
+              description="View and update your personal information and account."
+              link="/profile"
+              action="View profile"
             />
           </div>
         </section>
