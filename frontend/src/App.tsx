@@ -19,6 +19,7 @@ import Preferences from "./pages/Preferences";
 import Recommendations from "./pages/Recommendations";
 import Voting from "./pages/Voting";
 import Conflicts from "./pages/Conflicts";
+import Itinerary from "./pages/Itinerary";
 
 // Temporary pages until their full implementations are added.
 function Placeholder({ title }: { title: string }) {
@@ -56,7 +57,7 @@ function AppRoutes() {
         <Route path="/recommendations/:tripId" element={<Recommendations />} />
         <Route path="/voting/:tripId" element={<Voting />} />
         <Route path="/conflicts/:tripId" element={<Conflicts />} />
-        <Route path="/itinerary/:tripId" element={<Placeholder title="AI Itinerary" />} />
+        <Route path="/itinerary/:tripId" element={<Itinerary />} />
         <Route path="/modify-trip/:tripId" element={<Placeholder title="Modify Trip" />} />
         <Route path="/expenses/:tripId" element={<Placeholder title="Expenses" />} />
         <Route path="/notifications" element={<Placeholder title="Notifications" />} />
