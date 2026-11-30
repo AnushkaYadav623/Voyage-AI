@@ -140,7 +140,7 @@ export default function TripWorkspace() {
               {trip.destination}
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-3">
               <div className="rounded-xl bg-white/10 px-4 py-3">
                 <p className="text-xs text-emerald-100">Travel dates</p>
                 <p className="mt-1 text-sm font-semibold">
@@ -161,6 +161,14 @@ export default function TripWorkspace() {
                   {trip.travelers} members
                 </p>
               </div>
+
+              <Link
+                to={`/modify-trip/${tripId}`}
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#174d42] transition hover:bg-emerald-50"
+              >
+                <Settings size={17} className="text-[#174d42]" />
+                <span className="!text-[#174d42]">Modify Trip</span>
+              </Link>
             </div>
           </div>
 
