@@ -17,6 +17,7 @@ import JoinTrip from "./pages/JoinTrip";
 import TripWorkspace from "./pages/TripWorkspace";
 import Preferences from "./pages/Preferences";
 import Recommendations from "./pages/Recommendations";
+import Voting from "./pages/Voting";
 
 // Temporary pages until their full implementations are added.
 function Placeholder({ title }: { title: string }) {
@@ -52,7 +53,7 @@ function AppRoutes() {
         <Route path="/trips/:tripId" element={<TripWorkspace />} />
         <Route path="/preferences/:tripId" element={<Preferences />} />
         <Route path="/recommendations/:tripId" element={<Recommendations />} />
-        <Route path="/voting/:tripId" element={<Placeholder title="Voting" />} />
+        <Route path="/voting/:tripId" element={<Voting />} />
         <Route path="/conflicts/:tripId" element={<Placeholder title="Conflict Resolution" />} />
         <Route path="/itinerary/:tripId" element={<Placeholder title="AI Itinerary" />} />
         <Route path="/modify-trip/:tripId" element={<Placeholder title="Modify Trip" />} />
