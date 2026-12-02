@@ -65,6 +65,7 @@ public class AuthController {
      *       "name": "Himanshu Thakur",
      *       "email": "himanshu@example.com",
      *       "profileImageUrl": null,
+     *       "statusTag": null,
      *       "createdAt": "2026-11-29T16:00:00"
      *     }
      *   }

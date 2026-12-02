@@ -60,7 +60,12 @@ public class UserService {
             user.setName(request.getName());
         }
         if (request.getProfileImageUrl() != null) {
-            user.setProfileImageUrl(request.getProfileImageUrl());
+            String profileImageUrl = request.getProfileImageUrl().trim();
+            user.setProfileImageUrl(profileImageUrl.isEmpty() ? null : profileImageUrl);
+        }
+        if (request.getStatusTag() != null) {
+            String statusTag = request.getStatusTag().trim();
+            user.setStatusTag(statusTag.isEmpty() ? null : statusTag);
         }
 
         User updatedUser = userRepository.save(user);
@@ -81,6 +86,7 @@ public class UserService {
                 .name(user.getName())
                 .email(user.getEmail())
                 .profileImageUrl(user.getProfileImageUrl())
+                .statusTag(user.getStatusTag())
                 .createdAt(user.getCreatedAt())
                 .build();
     }

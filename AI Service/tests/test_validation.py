@@ -224,7 +224,7 @@ def test_gemini_rate_limit_returns_429(
     """Verify GeminiRateLimitError maps to HTTP 429 Too Many Requests."""
     mock_service = MagicMock()
     mock_service.analyze.side_effect = GeminiRateLimitError(
-        message="Quota exceeded for gemini-2.5-flash", request_id="req-429"
+        message="Quota exceeded for gemini-3.5-flash-lite", request_id="req-429"
     )
     app.dependency_overrides[get_preference_service] = lambda: mock_service
 

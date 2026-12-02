@@ -24,6 +24,7 @@ public class PreferenceResponse {
     private String userName;
     private BigDecimal minBudget;
     private BigDecimal maxBudget;
+    private String travelPace;
     private List<DateRangeDto> dateRanges;
     private List<String> destinations;
     private List<String> interests;

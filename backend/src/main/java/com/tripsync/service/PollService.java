@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -172,6 +173,15 @@ public class PollService {
         Long selectedOptionId = voteRepository.findByPollIdAndUserId(poll.getId(), userId)
                 .map(vote -> vote.getSelectedOption().getId())
                 .orElse(null);
+        Map<Long, List<PollResponse.VoterResponse>> votersByOptionId = voteRepository
+                .findByPollIdWithUsers(poll.getId())
+                .stream()
+                .collect(Collectors.groupingBy(
+                        vote -> vote.getSelectedOption().getId(),
+                        Collectors.mapping(vote -> PollResponse.VoterResponse.builder()
+                                .userId(vote.getUser().getId())
+                                .name(vote.getUser().getName())
+                                .build(), Collectors.toList())));
         return PollResponse.builder()
                 .id(poll.getId())
                 .tripId(poll.getTrip().getId())
@@ -188,6 +198,7 @@ public class PollService {
                                 .id(option.getId())
                                 .optionText(option.getOptionText())
                                 .voteCount(option.getVoteCount())
+                                .voters(votersByOptionId.getOrDefault(option.getId(), List.of()))
                                 .build())
                         .collect(Collectors.toList()))
                 .build();

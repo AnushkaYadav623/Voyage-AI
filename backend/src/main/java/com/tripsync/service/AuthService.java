@@ -145,6 +145,7 @@ public class AuthService {
                 .name(user.getName())
                 .email(user.getEmail())
                 .profileImageUrl(user.getProfileImageUrl())
+                .statusTag(user.getStatusTag())
                 .createdAt(user.getCreatedAt())
                 .build();
     }

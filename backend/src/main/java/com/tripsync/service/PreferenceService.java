@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -58,12 +60,14 @@ public class PreferenceService {
         }
 
         validateBudget(request);
+        String travelPace = normalizeTravelPace(request.getTravelPace());
 
         TripPreference preference = TripPreference.builder()
                 .trip(trip)
                 .user(currentUser)
                 .minBudget(request.getMinBudget())
                 .maxBudget(request.getMaxBudget())
+                .travelPace(travelPace)
                 .foodPreferences(request.getFoodPreferences())
                 .accommodationPreferences(request.getAccommodationPreferences())
                 .transportationPreferences(request.getTransportationPreferences())
@@ -91,9 +95,11 @@ public class PreferenceService {
                 .orElseThrow(() -> new ResourceNotFoundException("Preference", "tripId", tripId));
 
         validateBudget(request);
+        String travelPace = normalizeTravelPace(request.getTravelPace());
 
         preference.setMinBudget(request.getMinBudget());
         preference.setMaxBudget(request.getMaxBudget());
+        preference.setTravelPace(travelPace);
         preference.setFoodPreferences(request.getFoodPreferences());
         preference.setAccommodationPreferences(request.getAccommodationPreferences());
         preference.setTransportationPreferences(request.getTransportationPreferences());
@@ -145,6 +151,28 @@ public class PreferenceService {
                 throw new BadRequestException("Maximum budget must be greater than or equal to minimum budget");
             }
         }
+        if (request.getDateRanges() != null) {
+            for (PreferenceRequest.DateRangeDto dateRange : request.getDateRanges()) {
+                if (dateRange == null
+                        || dateRange.getStartDate() == null
+                        || dateRange.getEndDate() == null
+                        || dateRange.getEndDate().isBefore(dateRange.getStartDate())) {
+                    throw new BadRequestException("Each date range must have a valid start and end date");
+                }
+            }
+        }
+    }
+
+    private String normalizeTravelPace(String travelPace) {
+        if (travelPace == null || travelPace.isBlank()) {
+            return null;
+        }
+
+        String normalized = travelPace.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("RELAXED", "BALANCED", "PACKED").contains(normalized)) {
+            throw new BadRequestException("Travel pace must be RELAXED, BALANCED, or PACKED");
+        }
+        return normalized;
     }
 
     private void addChildEntities(TripPreference preference, PreferenceRequest request) {
@@ -205,6 +233,7 @@ public class PreferenceService {
                 .userName(pref.getUser().getName())
                 .minBudget(pref.getMinBudget())
                 .maxBudget(pref.getMaxBudget())
+                .travelPace(pref.getTravelPace())
                 .dateRanges(dateRangeDtos)
                 .destinations(destinations)
                 .interests(interests)

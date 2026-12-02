@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     # Gemini API
     GEMINI_API_KEY: SecretStr = Field(..., description="Google Gemini API key")
     GEMINI_MODEL: str = Field(
-        default="gemini-2.5-flash",
+        default="gemini-3.5-flash-lite",
         description="Gemini model identifier",
     )
     GEMINI_TIMEOUT_MS: int = Field(

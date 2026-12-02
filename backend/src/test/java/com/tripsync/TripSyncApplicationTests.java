@@ -25,8 +25,10 @@ import org.springframework.web.client.RestTemplate;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,6 +39,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
@@ -73,6 +76,12 @@ class TripSyncApplicationTests {
     void authenticationAndTripMembershipEndpointsWork() throws Exception {
         assertEquals(1, jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '1' AND success = 1",
+                Integer.class));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '2' AND success = 1",
+                Integer.class));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '3' AND success = 1",
                 Integer.class));
 
         String suffix = UUID.randomUUID().toString();
@@ -119,6 +128,152 @@ class TripSyncApplicationTests {
                         ))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.token").isNotEmpty());
+    }
+
+    @Test
+    void userProfileFieldsPersistAndAppearInAuthenticationResponses() throws Exception {
+        String suffix = UUID.randomUUID().toString();
+        String email = "profile-" + suffix + "@example.test";
+        String token = register("Profile Member", email);
+
+        mockMvc.perform(put("/api/users/profile")
+                        .header("Authorization", bearer(token))
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Profile Member",
+                                "profileImageUrl", "https://example.test/avatar.png",
+                                "statusTag", "Ready to roam"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.profileImageUrl").value("https://example.test/avatar.png"))
+                .andExpect(jsonPath("$.data.statusTag").value("Ready to roam"));
+
+        mockMvc.perform(get("/api/users/me")
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.statusTag").value("Ready to roam"));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", email,
+                                "password", "test-password-123"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.user.profileImageUrl").value("https://example.test/avatar.png"))
+                .andExpect(jsonPath("$.data.user.statusTag").value("Ready to roam"));
+    }
+
+    @Test
+    void conflictAnalysisDetectsPreferenceDifferencesCallsAIAndPersistsResult() throws Exception {
+        String suffix = UUID.randomUUID().toString();
+        String adminToken = register("Conflict Admin", "conflict-admin-" + suffix + "@example.test");
+        MvcResult tripResult = mockMvc.perform(post("/api/trips")
+                        .header("Authorization", bearer(adminToken))
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of("name", "Conflict Test Trip"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode trip = responseBody(tripResult).path("data");
+        long tripId = trip.path("id").asLong();
+
+        String memberToken = register("Conflict Member", "conflict-member-" + suffix + "@example.test");
+        mockMvc.perform(post("/api/trips/join")
+                        .header("Authorization", bearer(memberToken))
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(
+                                Map.of("invitationCode", trip.path("invitationCode").asText()))))
+                .andExpect(status().isOk());
+
+        long adminId = responseBody(mockMvc.perform(get("/api/users/me")
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(status().isOk()).andReturn()).path("data").path("id").asLong();
+        long memberId = responseBody(mockMvc.perform(get("/api/users/me")
+                        .header("Authorization", bearer(memberToken)))
+                .andExpect(status().isOk()).andReturn()).path("data").path("id").asLong();
+
+        mockMvc.perform(post("/api/trips/{tripId}/preferences", tripId)
+                        .header("Authorization", bearer(adminToken))
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "minBudget", 10000,
+                                "maxBudget", 20000,
+                                "travelPace", "RELAXED",
+                                "dateRanges", List.of(Map.of("startDate", "2027-01-01", "endDate", "2027-01-03")),
+                                "destinations", List.of("Kyoto"),
+                                "interests", List.of("Culture")))))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/trips/{tripId}/preferences", tripId)
+                        .header("Authorization", bearer(memberToken))
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "minBudget", 30000,
+                                "maxBudget", 40000,
+                                "travelPace", "PACKED",
+                                "dateRanges", List.of(Map.of("startDate", "2027-02-01", "endDate", "2027-02-03")),
+                                "destinations", List.of("Lisbon"),
+                                "interests", List.of("Nightlife")))))
+                .andExpect(status().isCreated());
+
+        MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).build();
+        String expectedRequest = """
+                {"trip_id":"%d","group_size":2,"currency":"INR","conflicts":[
+                {"conflict_id":"budget-%d","category":"budget","severity":"high","members":[
+                {"member_id":"%d"},{"member_id":"%d"}]},
+                {"conflict_id":"dates-%d","category":"dates","severity":"high","members":[
+                {"member_id":"%d"},{"member_id":"%d"}]},
+                {"conflict_id":"travel-pace-%d","category":"travel_pace","severity":"medium","members":[
+                {"member_id":"%d"},{"member_id":"%d"}]},
+                {"conflict_id":"destination-%d","category":"destination","severity":"medium","members":[
+                {"member_id":"%d"},{"member_id":"%d"}]},
+                {"conflict_id":"destination_style-%d","category":"destination_style","severity":"medium","members":[
+                {"member_id":"%d"},{"member_id":"%d"}]}],
+                "group_preferences_summary":"2 trip members, 2 submitted preferences.","constraints":[]}
+                """.formatted(
+                tripId, tripId, adminId, memberId,
+                tripId, adminId, memberId,
+                tripId, adminId, memberId,
+                tripId, adminId, memberId,
+                tripId, adminId, memberId);
+        String aiResponse = """
+                {"request_id":"conflict-analysis-%d","trip_id":"%d","resolutions":[
+                {"conflict_id":"budget-%d","category":"budget","analysis":"Budgets differ.",
+                "underlying_reason":"Members have different spending limits.","alternatives":[
+                {"option_number":1,"title":"Agree on a range","description":"Discuss a shared amount.",
+                "advantages":["Shared plan"],"disadvantages":["Compromise"],"satisfied_preferences":[],
+                "trade_offs":["Adjust budget"],"affected_members":["%d","%d"]}],
+                "suggested_fair_solution":"Agree on a range.","reasoning":"Balances both budgets."}],
+                "general_recommendations":["Discuss trade-offs together."],
+                "disclaimer":"Advisory only.","generated_at":"2027-01-01T00:00:00Z"}
+                """.formatted(tripId, tripId, tripId, adminId, memberId);
+        server.expect(requestTo("http://ai-service.test/ai/resolve-conflicts"))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andExpect(header("X-Internal-API-Key", "contract-test-key"))
+                .andExpect(content().json(expectedRequest, false))
+                .andRespond(withSuccess(aiResponse, MediaType.APPLICATION_JSON));
+
+        MvcResult analysisResult = mockMvc.perform(post("/api/trips/{tripId}/conflicts/analyze", tripId)
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.analysisId").isNumber())
+                .andExpect(jsonPath("$.data.conflicts", hasSize(1)))
+                .andExpect(jsonPath("$.data.suggestedCompromises", hasSize(1)))
+                .andExpect(jsonPath("$.data.generalRecommendations[0]")
+                        .value("Discuss trade-offs together."))
+                .andReturn();
+
+        long analysisId = responseBody(analysisResult).path("data").path("analysisId").asLong();
+        assertTrue(analysisId > 0);
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM trip_conflict_analyses WHERE trip_id = ? AND id = ?",
+                Integer.class, tripId, analysisId));
+        JsonNode storedRequest = objectMapper.readTree(jdbcTemplate.queryForObject(
+                "SELECT request_payload FROM trip_conflict_analyses WHERE id = ?",
+                String.class, analysisId));
+        Set<String> storedCategories = new HashSet<>();
+        storedRequest.path("conflicts").forEach(conflict ->
+                storedCategories.add(conflict.path("category").asText()));
+        assertEquals(Set.of("budget", "dates", "travel_pace", "destination", "destination_style"),
+                storedCategories);
+        server.verify();
     }
 
     @Test
@@ -453,12 +608,15 @@ class TripSyncApplicationTests {
                         .contentType("application/json")
                         .content(objectMapper.writeValueAsString(Map.of("optionId", optionId))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.selectedOptionId").value(optionId));
+                .andExpect(jsonPath("$.data.selectedOptionId").value(optionId))
+                .andExpect(jsonPath("$.data.options[0].voters[0].name").value("Poll Member"))
+                .andExpect(jsonPath("$.data.options[0].voters[0].userId").isNumber());
 
         mockMvc.perform(get("/api/trips/{tripId}/polls/{pollId}", tripId, pollId)
                         .header("Authorization", bearer(adminToken)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.options[0].voteCount").value(1));
+                .andExpect(jsonPath("$.data.options[0].voteCount").value(1))
+                .andExpect(jsonPath("$.data.options[0].voters", hasSize(1)));
 
         MvcResult expenseResult = mockMvc.perform(post("/api/trips/{tripId}/expenses", tripId)
                         .header("Authorization", bearer(adminToken))
@@ -496,6 +654,11 @@ class TripSyncApplicationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data", hasSize(2)))
                 .andReturn();
+        mockMvc.perform(get("/api/notifications").param("unreadOnly", "true")
+                        .header("Authorization", bearer(memberToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(2)))
+                .andExpect(jsonPath("$.data[0].isRead").value(false));
         JsonNode memberNotifications = responseBody(memberNotificationsResult).path("data");
         long memberNotificationId = memberNotifications.get(0).path("id").asLong();
         assertEquals(2, responseBody(mockMvc.perform(get("/api/notifications/unread-count")

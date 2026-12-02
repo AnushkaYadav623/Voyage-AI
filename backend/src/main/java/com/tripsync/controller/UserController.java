@@ -39,7 +39,7 @@ public class UserController {
 
     /**
      * PUT /api/users/profile
-     * Update the current user's profile (name, profile image).
+     * Update the current user's name, profile image URL, and status tag.
      */
     @PutMapping("/profile")
     public ResponseEntity<ApiResponse<UserResponse>> updateProfile(

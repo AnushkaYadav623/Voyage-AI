@@ -17,8 +17,12 @@ import java.util.List;
 public class ConflictResponse {
 
     private Long tripId;
+    private Long analysisId;
     private List<Conflict> conflicts;
     private List<Compromise> suggestedCompromises;
+    private List<String> generalRecommendations;
+    private String disclaimer;
+    private String generatedAt;
 
     @Data
     @NoArgsConstructor

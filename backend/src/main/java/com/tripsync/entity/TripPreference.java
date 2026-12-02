@@ -47,6 +47,9 @@ public class TripPreference {
     @Column(name = "max_budget", precision = 12, scale = 2)
     private BigDecimal maxBudget;
 
+    @Column(name = "travel_pace", length = 16)
+    private String travelPace;
+
     @Column(name = "food_preferences", length = 500)
     private String foodPreferences;
 

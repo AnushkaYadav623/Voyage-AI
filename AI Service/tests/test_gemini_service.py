@@ -23,13 +23,23 @@ class SampleOutput(BaseModel):
 def test_settings():
     return Settings(
         GEMINI_API_KEY="test-api-key",
-        GEMINI_MODEL="gemini-2.5-flash",
+        GEMINI_MODEL="gemini-3.5-flash-lite",
         GEMINI_TIMEOUT_MS=5000,
         GEMINI_MAX_RETRIES=2,
         GEMINI_TEMPERATURE=0.5,
         INTERNAL_API_KEY="test-internal-key",
         ENVIRONMENT="testing",
     )
+
+
+def test_gemini_model_default_is_flash_lite():
+    settings = Settings(
+        GEMINI_API_KEY="test-api-key",
+        INTERNAL_API_KEY="test-internal-key",
+        _env_file=None,
+    )
+
+    assert settings.GEMINI_MODEL == "gemini-3.5-flash-lite"
 
 
 def test_gemini_service_direct_parsed_success(test_settings):

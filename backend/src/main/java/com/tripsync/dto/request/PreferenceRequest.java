@@ -37,6 +37,7 @@ public class PreferenceRequest {
     @Positive(message = "Maximum budget must be positive")
     private BigDecimal maxBudget;
 
+    private String travelPace;
     private List<DateRangeDto> dateRanges;
     private List<String> destinations;
     private List<String> interests;

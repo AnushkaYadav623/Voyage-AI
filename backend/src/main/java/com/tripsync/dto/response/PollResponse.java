@@ -34,5 +34,15 @@ public class PollResponse {
         private Long id;
         private String optionText;
         private Integer voteCount;
+        private List<VoterResponse> voters;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class VoterResponse {
+        private Long userId;
+        private String name;
     }
 }

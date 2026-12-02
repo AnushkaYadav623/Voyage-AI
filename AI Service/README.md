@@ -30,7 +30,7 @@ The TripSync AI service operates as an internal backend worker within the broade
 ```text
 +-------------------+             +-----------------------+             +----------------------+             +-----------------------+
 |   React Frontend  |  HTTP/REST  |   Spring Boot Backend |  HTTP/REST  |  Python AI Service   |  Google SDK |   Google Gemini API   |
-|   (Web Client)    | ----------> |   (Core Domain & DB)  | ----------> |   (FastAPI Worker)   | ----------> |   (gemini-2.5-flash)  |
+|   (Web Client)    | ----------> |   (Core Domain & DB)  | ----------> |   (FastAPI Worker)   | ----------> | (gemini-3.5-flash-lite) |
 |                   | <---------- |                       | <---------- |                      | <---------- |                       |
 +-------------------+             +-----------------------+             +----------------------+             +-----------------------+
                                               |                                     |
@@ -178,7 +178,7 @@ cp .env.example .env
 | :--- | :--- | :--- | :--- |
 | `GEMINI_API_KEY` | String (Secret) | *Required* | API key for Google Gemini GenAI SDK |
 | `INTERNAL_API_KEY` | String (Secret) | *Required* | Shared secret key for incoming `X-Internal-API-Key` validation |
-| `GEMINI_MODEL` | String | `gemini-2.5-flash` | Gemini model identifier |
+| `GEMINI_MODEL` | String | `gemini-3.5-flash-lite` | Gemini model identifier |
 | `GEMINI_TIMEOUT_MS` | Integer | `60000` | Request timeout in milliseconds (minimum 1000) |
 | `GEMINI_MAX_RETRIES` | Integer | `3` | Maximum automatic retries on transient errors (429, 503) |
 | `GEMINI_TEMPERATURE` | Float | `0.7` | Sampling temperature between `0.0` and `2.0` |
