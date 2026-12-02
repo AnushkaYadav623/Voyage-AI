@@ -5,8 +5,10 @@ import {
   Navigate,
   Outlet,
 } from "react-router-dom";
+import "./App.css";
 
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AuthProvider } from "./context/AuthContext";
+import { useAuth } from "./context/useAuth";
 
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -24,11 +26,12 @@ import ModifyTrip from "./pages/ModifyTrip";
 import Expenses from "./pages/Expenses";
 import Notifications from "./pages/Notifications";
 import Profile from "./pages/Profile";
+import Navbar from "./components/Navbar";
 
 function ProtectedLayout() {
   const { user } = useAuth();
 
-  return user ? <Outlet /> : <Navigate to="/login" replace />;
+  return user ? <><Navbar /><Outlet /></> : <Navigate to="/login" replace />;
 }
 
 function AppRoutes() {

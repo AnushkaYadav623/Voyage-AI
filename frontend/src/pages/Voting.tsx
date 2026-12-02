@@ -1,253 +1,126 @@
-
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Vote } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, CheckCircle2, Plus, Vote } from "lucide-react";
+import { closePoll, castVote, createPoll, getPolls } from "../services/collaborationService";
+import { getApiErrorMessage } from "../services/api";
+import type { Poll } from "../types";
 
-const destinations = [
-  {
-    name: "North Goa",
-    description: "Beaches, water sports, cafes and nightlife.",
-  },
-  {
-    name: "South Goa",
-    description: "Peaceful beaches, nature and relaxation.",
-  },
-  {
-    name: "Gokarna",
-    description: "Scenic beaches, trekking and adventure.",
-  },
-];
-
-const activities = [
-  "Water Sports",
-  "Beach Trekking",
-  "Sightseeing",
-  "Local Food Tour",
-  "Shopping",
-  "Camping",
-];
+const pollTypes: Poll["pollType"][] = ["DESTINATION", "ACTIVITY", "ACCOMMODATION", "DATE", "GENERAL"];
 
 export default function Voting() {
   const { tripId } = useParams();
-  const navigate = useNavigate();
-
-  const [selectedDestination, setSelectedDestination] = useState("");
-  const [selectedActivities, setSelectedActivities] = useState<string[]>([]);
-  const [hasVoted, setHasVoted] = useState(false);
+  const id = Number(tripId);
+  const [polls, setPolls] = useState<Poll[]>([]);
+  const [question, setQuestion] = useState("");
+  const [type, setType] = useState<Poll["pollType"]>("DESTINATION");
+  const [optionsText, setOptionsText] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
-    if (!tripId) return;
+    let active = true;
+    getPolls(id)
+      .then((data) => { if (active) setPolls(data); })
+      .catch((requestError: unknown) => { if (active) setError(getApiErrorMessage(requestError)); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [id]);
 
-    const savedVote = localStorage.getItem(`voyageVote_${tripId}`);
-
-    if (savedVote) {
-      const vote = JSON.parse(savedVote);
-      setSelectedDestination(vote.destination || "");
-      setSelectedActivities(vote.activities || []);
-      setHasVoted(true);
-    } else {
-      const recommendation = localStorage.getItem(
-        `voyageSelectedDestination_${tripId}`
-      );
-
-      if (recommendation) {
-        setSelectedDestination(recommendation);
-      }
-    }
-  }, [tripId]);
-
-  const toggleActivity = (activity: string) => {
-    setSelectedActivities((previous) =>
-      previous.includes(activity)
-        ? previous.filter((item) => item !== activity)
-        : [...previous, activity]
-    );
-  };
-
-  const handleVote = () => {
-    if (!selectedDestination) {
-      alert("Please select your preferred destination.");
+  const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    const options = optionsText.split(/\r?\n/).map((option) => option.trim()).filter(Boolean);
+    if (options.length < 2) {
+      setError("Add at least two poll options, one per line.");
       return;
     }
-
-    if (!tripId) return;
-
-    const vote = {
-      destination: selectedDestination,
-      activities: selectedActivities,
-      submittedAt: new Date().toISOString(),
-    };
-
-    localStorage.setItem(
-      `voyageVote_${tripId}`,
-      JSON.stringify(vote)
-    );
-
-    setHasVoted(true);
+    setSaving(true);
+    try {
+      const created = await createPoll(id, { question: question.trim(), pollType: type, options });
+      setPolls((current) => [created, ...current]);
+      setQuestion("");
+      setOptionsText("");
+      setMessage("Poll created and shared with trip members.");
+    } catch (requestError: unknown) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleChangeVote = () => {
-    setHasVoted(false);
+  const vote = async (poll: Poll, optionId: number) => {
+    setError("");
+    try {
+      const updated = await castVote(id, poll.id, optionId);
+      setPolls((current) => current.map((item) => item.id === updated.id ? updated : item));
+    } catch (requestError: unknown) {
+      setError(getApiErrorMessage(requestError));
+    }
+  };
+
+  const finishPoll = async (pollId: number) => {
+    setError("");
+    try {
+      const updated = await closePoll(id, pollId);
+      setPolls((current) => current.map((item) => item.id === updated.id ? updated : item));
+    } catch (requestError: unknown) {
+      setError(getApiErrorMessage(requestError));
+    }
   };
 
   return (
     <div className="min-h-screen bg-[#f8f8f3] px-4 py-10">
-      <div className="mx-auto max-w-4xl">
-        <button
-          onClick={() => navigate(`/trips/${tripId}`)}
-          className="mb-6 flex items-center gap-2 text-sm font-medium text-[#174d42] hover:underline"
-        >
-          <ArrowLeft size={17} />
-          Back to Trip Workspace
-        </button>
-
-        <div className="mb-8">
-          <div className="mb-3 flex items-center gap-2 text-[#75a995]">
-            <Vote size={20} />
-            <span className="text-sm font-semibold uppercase tracking-wider">
-              Decide Together
-            </span>
+      <main className="mx-auto max-w-4xl">
+        <Link to={`/trips/${tripId}`} className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#174d42]"><ArrowLeft size={17} />Back to Trip Workspace</Link>
+        <header className="mb-8"><div className="mb-3 flex items-center gap-2 text-[#75a995]"><Vote size={20} /><span className="text-sm font-semibold uppercase tracking-wider">Decide Together</span></div><h1 className="text-3xl font-bold text-[#193b35]">Group Voting</h1><p className="mt-3 text-gray-600">Create shared polls and cast or change your vote.</p></header>
+        {error && <p role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+        {message && <p role="status" className="mb-5 rounded-xl bg-[#e1eee7] p-4 text-sm text-[#174d42]">{message}</p>}
+        <form onSubmit={handleCreate} className="mb-8 space-y-4 rounded-2xl border border-[#e8ece7] bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-2"><Plus size={19} className="text-[#174d42]" /><h2 className="font-bold text-[#193b35]">Create a poll</h2></div>
+          <label className="block"><span className="mb-2 block text-sm font-semibold text-gray-700">Question</span><input required maxLength={300} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Where should we go?" className="form-input" /></label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block"><span className="mb-2 block text-sm font-semibold text-gray-700">Poll type</span><select value={type} onChange={(event) => setType(event.target.value as Poll["pollType"])} className="form-input">{pollTypes.map((option) => <option key={option} value={option}>{formatType(option)}</option>)}</select></label>
+            <label className="block"><span className="mb-2 block text-sm font-semibold text-gray-700">Options (one per line)</span><textarea required value={optionsText} onChange={(event) => setOptionsText(event.target.value)} rows={3} placeholder={"Goa\nManali"} className="form-input resize-y" /></label>
           </div>
+          <button type="submit" disabled={saving} className="rounded-xl bg-[#174d42] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">{saving ? "Creating…" : "Create shared poll"}</button>
+        </form>
 
-          <h1 className="text-3xl font-bold text-[#193b35]">
-            Group Voting
-          </h1>
-
-          <p className="mt-3 text-gray-600">
-            Share your choices and help your group decide the perfect trip.
-          </p>
-        </div>
-
-        {hasVoted && (
-          <div className="mb-6 flex items-start gap-3 rounded-xl border border-[#dce9df] bg-[#e1eee7] p-4">
-            <CheckCircle2 className="mt-0.5 text-[#174d42]" />
-            <div>
-              <h2 className="font-semibold text-[#174d42]">
-                Your vote has been saved!
-              </h2>
-              <p className="mt-1 text-sm text-[#42665a]">
-                You can change your choices before the group finalizes its plan.
-              </p>
-            </div>
-          </div>
-        )}
-
-        <div className="space-y-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm md:p-8">
-          <section>
-            <div className="mb-4">
-              <h2 className="text-xl font-bold text-[#193b35]">
-                1. Choose Your Destination
-              </h2>
-              <p className="mt-1 text-sm text-gray-500">
-                Select the destination you would most like to visit.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              {destinations.map((destination) => {
-                const selected =
-                  selectedDestination === destination.name;
-
-                return (
-                  <button
-                    type="button"
-                    key={destination.name}
-                    disabled={hasVoted}
-                    onClick={() =>
-                      setSelectedDestination(destination.name)
-                    }
-                    className={`flex w-full items-center justify-between rounded-xl border p-4 text-left transition ${
-                      selected
-                        ? "border-[#174d42] bg-[#e1eee7]"
-                        : "border-gray-200 hover:border-[#75a995]"
-                    } ${hasVoted ? "cursor-not-allowed" : ""}`}
-                  >
-                    <div>
-                      <h3 className="font-semibold text-[#193b35]">
-                        {destination.name}
-                      </h3>
-                      <p className="mt-1 text-sm text-gray-500">
-                        {destination.description}
-                      </p>
-                    </div>
-
-                    <span
-                      className={`ml-3 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                        selected
-                          ? "border-[#174d42] bg-[#174d42] text-white"
-                          : "border-gray-300"
-                      }`}
-                    >
-                      {selected && <CheckCircle2 size={15} />}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <div className="border-t border-gray-100" />
-
-          <section>
-            <div className="mb-4">
-              <h2 className="text-xl font-bold text-[#193b35]">
-                2. Choose Your Activities
-              </h2>
-              <p className="mt-1 text-sm text-gray-500">
-                Select all the activities you want to include.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {activities.map((activity) => {
-                const selected = selectedActivities.includes(activity);
-
-                return (
-                  <button
-                    type="button"
-                    key={activity}
-                    disabled={hasVoted}
-                    onClick={() => toggleActivity(activity)}
-                    className={`rounded-xl border px-3 py-4 text-sm font-medium transition ${
-                      selected
-                        ? "border-[#174d42] bg-[#e1eee7] text-[#174d42]"
-                        : "border-gray-200 text-gray-600 hover:border-[#75a995]"
-                    } ${hasVoted ? "cursor-not-allowed" : ""}`}
-                  >
-                    {selected ? "✓ " : ""}
-                    {activity}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <div className="border-t border-gray-100" />
-
-          {hasVoted ? (
-            <button
-              type="button"
-              onClick={handleChangeVote}
-              className="w-full rounded-xl border border-[#174d42] px-6 py-3 font-semibold text-[#174d42] transition hover:bg-[#e1eee7]"
-            >
-              Change My Vote
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleVote}
-              className="w-full rounded-xl bg-[#174d42] px-6 py-3 font-semibold text-white transition hover:bg-[#10372f]"
-            >
-              Submit My Vote
-            </button>
-          )}
-        </div>
-
-        <p className="mt-5 text-center text-xs text-gray-500">
-          Frontend demo: votes are stored locally in this browser.
-          Group-wide voting will be enabled after backend integration.
-        </p>
-      </div>
+        <section className="space-y-5">
+          {loading ? <div className="state-panel" role="status">Loading polls…</div> : polls.length === 0 ? <div className="state-panel"><Vote size={28} className="mx-auto text-[#75a995]" /><h2 className="mt-4 font-bold text-[#193b35]">No polls yet</h2><p className="mt-2 text-sm text-gray-500">Create a poll to start a shared group decision.</p></div> : polls.map((poll) => {
+            const totalVotes = poll.options.reduce((total, option) => total + option.voteCount, 0);
+            return (
+              <article key={poll.id} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm md:p-7">
+                <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-[#75a995]">{formatType(poll.pollType)} · {poll.status}</p><h2 className="mt-2 text-xl font-bold text-[#193b35]">{poll.question}</h2><p className="mt-1 text-xs text-gray-500">Created by {poll.createdByName} · {totalVotes} vote{totalVotes === 1 ? "" : "s"}</p></div>
+                  {poll.status === "OPEN" && <button type="button" onClick={() => finishPoll(poll.id)} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50">Close poll</button>}
+                </div>
+                <div className="mt-5 space-y-3">
+                  {poll.options.map((option) => {
+                    const selected = poll.selectedOptionId === option.id;
+                    const percent = totalVotes ? Math.round((option.voteCount / totalVotes) * 100) : 0;
+                    return (
+                      <div key={option.id}>
+                        <button type="button" disabled={poll.status !== "OPEN"} onClick={() => vote(poll, option.id)} className={`flex w-full items-center justify-between gap-4 rounded-xl border p-4 text-left transition ${selected ? "border-[#174d42] bg-[#e1eee7]" : "border-gray-200 hover:border-[#75a995]"} disabled:cursor-default`}>
+                          <span className="flex items-center gap-2 font-medium text-[#193b35]">{selected && <CheckCircle2 size={17} className="text-[#174d42]" />}{option.optionText}</span>
+                          <span className="text-sm font-semibold text-[#174d42]">{option.voteCount} · {percent}%</span>
+                        </button>
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-[#75a995] transition-all" style={{ width: `${percent}%` }} /></div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {poll.deadline && <p className="mt-4 text-xs text-gray-500">Closes {new Date(poll.deadline).toLocaleString()}</p>}
+              </article>
+            );
+          })}
+        </section>
+      </main>
     </div>
   );
+}
+
+function formatType(type: string) {
+  return type.toLowerCase().replace(/_/g, " ").replace(/^\w/, (letter) => letter.toUpperCase());
 }

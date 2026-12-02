@@ -1,307 +1,114 @@
-
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowLeft,
-  Bell,
-  CheckCheck,
-  Trash2,
-  CalendarDays,
-  Users,
-  Vote,
-  Sparkles,
-  Info,
-} from "lucide-react";
+import { ArrowLeft, Bell, CalendarDays, CheckCheck, Info, Sparkles, Vote } from "lucide-react";
+import { getApiErrorMessage } from "../services/api";
+import { getNotifications, getUnreadNotificationCount, markAllNotificationsRead, markNotificationRead } from "../services/collaborationService";
+import type { TripNotification } from "../types";
 
-interface Notification {
-  id: number;
-  title: string;
-  message: string;
-  category: string;
-  date: string;
-  read: boolean;
-}
-
-const sampleNotifications: Notification[] = [
-  {
-    id: 1,
-    title: "Welcome to Voyage AI!",
-    message: "Start planning your next group adventure.",
-    category: "General",
-    date: new Date().toISOString(),
-    read: false,
-  },
-  {
-    id: 2,
-    title: "Complete your trip preferences",
-    message: "Share your budget and interests to help your group plan.",
-    category: "Trip Updates",
-    date: new Date().toISOString(),
-    read: false,
-  },
-  {
-    id: 3,
-    title: "Group voting is ready",
-    message: "Visit the voting section to select your preferred destination.",
-    category: "Voting",
-    date: new Date().toISOString(),
-    read: true,
-  },
-];
-
-const categoryIcons: Record<string, typeof Bell> = {
-  General: Info,
-  "Trip Updates": CalendarDays,
-  Invitations: Users,
-  Voting: Vote,
-  AI: Sparkles,
+const icons: Record<string, typeof Bell> = {
+  GENERAL: Info,
+  TRIP_INVITATION: CalendarDays,
+  MEMBER_JOINED: CalendarDays,
+  POLL_CREATED: Vote,
+  POLL_CLOSED: Vote,
+  ITINERARY_GENERATED: Sparkles,
+  ITINERARY_MODIFIED: Sparkles,
+  EXPENSE_ADDED: CalendarDays,
+  PREFERENCE_SUBMITTED: CalendarDays,
+  RECOMMENDATION_GENERATED: Sparkles,
 };
 
 export default function Notifications() {
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [filter, setFilter] = useState("All");
+  const [notifications, setNotifications] = useState<TripNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [filter, setFilter] = useState<"ALL" | "UNREAD">("ALL");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const saved = localStorage.getItem("voyageNotifications");
-
-    if (saved) {
-      try {
-        setNotifications(JSON.parse(saved));
-      } catch {
-        setNotifications(sampleNotifications);
-        localStorage.setItem(
-          "voyageNotifications",
-          JSON.stringify(sampleNotifications)
-        );
-      }
-    } else {
-      setNotifications(sampleNotifications);
-      localStorage.setItem(
-        "voyageNotifications",
-        JSON.stringify(sampleNotifications)
-      );
-    }
+    let active = true;
+    Promise.all([getNotifications(), getUnreadNotificationCount()])
+      .then(([items, count]) => {
+        if (!active) return;
+        setNotifications(items);
+        setUnreadCount(count);
+      })
+      .catch((requestError: unknown) => { if (active) setError(getApiErrorMessage(requestError)); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
-  const saveNotifications = (updated: Notification[]) => {
-    setNotifications(updated);
-    localStorage.setItem("voyageNotifications", JSON.stringify(updated));
+  const markRead = async (notificationId: number) => {
+    setError("");
+    try {
+      const updated = await markNotificationRead(notificationId);
+      setNotifications((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setUnreadCount((current) => Math.max(0, current - 1));
+    } catch (requestError: unknown) {
+      setError(getApiErrorMessage(requestError));
+    }
   };
 
-  const unreadCount = notifications.filter((item) => !item.read).length;
-
-  const filteredNotifications =
-    filter === "All"
-      ? notifications
-      : notifications.filter((item) => item.category === filter);
-
-  const markAsRead = (id: number) => {
-    saveNotifications(
-      notifications.map((item) =>
-        item.id === id ? { ...item, read: true } : item
-      )
-    );
+  const markAllRead = async () => {
+    setError("");
+    setSaving(true);
+    try {
+      await markAllNotificationsRead();
+      setNotifications((current) => current.map((item) => ({ ...item, isRead: true })));
+      setUnreadCount(0);
+    } catch (requestError: unknown) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const markAllAsRead = () => {
-    saveNotifications(
-      notifications.map((item) => ({ ...item, read: true }))
-    );
-  };
-
-  const deleteNotification = (id: number) => {
-    saveNotifications(
-      notifications.filter((item) => item.id !== id)
-    );
-  };
-
-  const clearAll = () => {
-    saveNotifications([]);
-  };
-
-  const formatDate = (date: string) => {
-    const parsedDate = new Date(date);
-
-    if (Number.isNaN(parsedDate.getTime())) return "Date unavailable";
-
-    return parsedDate.toLocaleString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  };
+  const visible = filter === "UNREAD" ? notifications.filter((item) => !item.isRead) : notifications;
 
   return (
     <div className="min-h-screen bg-[#f6f8f5] px-5 py-8 md:px-10">
       <main className="mx-auto max-w-5xl">
-        <Link
-          to="/dashboard"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#174d42]"
-        >
-          <ArrowLeft size={17} />
-          Back to Dashboard
-        </Link>
-
-        <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-[#193b35]">
-              Notifications
-            </h1>
-            <p className="mt-2 text-gray-500">
-              Stay updated with your group trips and planning activities.
-            </p>
-          </div>
-
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e1eee7] text-[#174d42]">
-            <Bell size={27} />
-          </div>
-        </div>
-
-        {/* Summary */}
-        <section className="mt-8 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-[#e8ece7] bg-white p-5">
-            <p className="text-sm text-gray-500">Total Notifications</p>
-            <h2 className="mt-2 text-3xl font-bold text-[#193b35]">
-              {notifications.length}
-            </h2>
-          </div>
-
-          <div className="rounded-2xl border border-[#e8ece7] bg-white p-5">
-            <p className="text-sm text-gray-500">Unread Notifications</p>
-            <h2 className="mt-2 text-3xl font-bold text-[#174d42]">
-              {unreadCount}
-            </h2>
-          </div>
+        <Link to="/dashboard" className="inline-flex items-center gap-2 text-sm font-semibold text-[#174d42]"><ArrowLeft size={17} />Back to Dashboard</Link>
+        <header className="mt-7 flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-3xl font-bold text-[#193b35]">Notifications</h1><p className="mt-2 text-gray-500">Updates created by your trip activity.</p></div><div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e1eee7] text-[#174d42]"><Bell size={27} /></div></header>
+        <section className="mt-8 grid gap-4 sm:grid-cols-2"><Summary label="Notifications" value={loading ? "…" : String(notifications.length)} /><Summary label="Unread" value={loading ? "…" : String(unreadCount)} /></section>
+        <section className="mt-7 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex gap-2">{(["ALL", "UNREAD"] as const).map((value) => <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-full px-4 py-2 text-sm font-medium ${filter === value ? "bg-[#174d42] text-white" : "border border-[#dce8df] bg-white text-gray-600"}`}>{value === "ALL" ? "All" : "Unread"}</button>)}</div>
+          <button type="button" onClick={markAllRead} disabled={saving || unreadCount === 0} className="inline-flex items-center gap-2 rounded-xl border border-[#dce8df] bg-white px-4 py-2 text-sm font-semibold text-[#174d42] disabled:opacity-40"><CheckCheck size={16} />{saving ? "Updating…" : "Mark all read"}</button>
         </section>
-
-        {/* Actions and filters */}
-        <section className="mt-8 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
-            {["All", "General", "Trip Updates", "Invitations", "Voting", "AI"].map(
-              (item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => setFilter(item)}
-                  className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-                    filter === item
-                      ? "bg-[#174d42] !text-white"
-                      : "border border-[#dce8df] bg-white text-gray-600 hover:bg-[#e1eee7]"
-                  }`}
-                >
-                  {item}
-                </button>
-              )
-            )}
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={markAllAsRead}
-              disabled={unreadCount === 0}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#dce8df] bg-white px-4 py-2 text-sm font-semibold text-[#174d42] disabled:opacity-40"
-            >
-              <CheckCheck size={16} />
-              Mark all read
-            </button>
-
-            <button
-              type="button"
-              onClick={clearAll}
-              disabled={notifications.length === 0}
-              className="inline-flex items-center gap-2 rounded-xl border border-red-100 bg-white px-4 py-2 text-sm font-semibold text-red-500 disabled:opacity-40"
-            >
-              <Trash2 size={16} />
-              Clear all
-            </button>
-          </div>
-        </section>
-
-        {/* Notification list */}
+        {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
         <section className="mt-5 overflow-hidden rounded-2xl border border-[#e8ece7] bg-white">
-          {filteredNotifications.length === 0 ? (
-            <div className="p-12 text-center">
-              <Bell size={38} className="mx-auto text-[#75a995]" />
-              <h2 className="mt-4 text-lg font-bold text-[#193b35]">
-                No notifications
-              </h2>
-              <p className="mt-2 text-sm text-gray-500">
-                You're all caught up. New updates will appear here.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-gray-100">
-              {filteredNotifications.map((notification) => {
-                const Icon =
-                  categoryIcons[notification.category] || Bell;
-
-                return (
-                  <div
-                    key={notification.id}
-                    className={`flex flex-wrap items-start gap-4 p-5 transition ${
-                      notification.read ? "bg-white" : "bg-[#f5faf6]"
-                    }`}
-                  >
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e1eee7] text-[#174d42]">
-                      <Icon size={21} />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-bold text-[#193b35]">
-                          {notification.title}
-                        </h3>
-
-                        {!notification.read && (
-                          <span className="rounded-full bg-[#e1eee7] px-2 py-1 text-xs font-semibold text-[#174d42]">
-                            New
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="mt-1 text-sm leading-6 text-gray-600">
-                        {notification.message}
-                      </p>
-
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-400">
-                        <span>{notification.category}</span>
-                        <span>·</span>
-                        <span>{formatDate(notification.date)}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {!notification.read && (
-                        <button
-                          type="button"
-                          onClick={() => markAsRead(notification.id)}
-                          className="rounded-lg px-3 py-2 text-xs font-semibold text-[#174d42] hover:bg-[#e1eee7]"
-                        >
-                          Mark read
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          deleteNotification(notification.id)
-                        }
-                        aria-label="Delete notification"
-                        className="rounded-lg p-2 text-red-500 hover:bg-red-50"
-                      >
-                        <Trash2 size={17} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+          {loading ? <div className="state-panel border-0 shadow-none" role="status">Loading notifications…</div> : visible.length === 0 ? <div className="state-panel border-0 shadow-none"><Bell size={34} className="mx-auto text-[#75a995]" /><h2 className="mt-4 font-bold text-[#193b35]">{filter === "UNREAD" ? "No unread notifications" : "You’re all caught up"}</h2><p className="mt-2 text-sm text-gray-500">New trip activity will appear here.</p></div> : (
+            <div className="divide-y divide-gray-100">{visible.map((notification) => {
+              const Icon = icons[notification.notificationType] || Bell;
+              const actionPath = notification.actionUrl?.startsWith("/") ? notification.actionUrl : null;
+              return <article key={notification.id} className={`flex flex-wrap items-start gap-4 p-5 ${notification.isRead ? "bg-white" : "bg-[#f5faf6]"}`}>
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e1eee7] text-[#174d42]"><Icon size={21} /></div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2"><h2 className="font-bold text-[#193b35]">{formatType(notification.notificationType)}</h2>{!notification.isRead && <span className="rounded-full bg-[#e1eee7] px-2 py-1 text-xs font-semibold text-[#174d42]">New</span>}</div>
+                  <p className="mt-1 text-sm leading-6 text-gray-600">{notification.message}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-400"><span>{formatType(notification.notificationType)}</span><span>·</span><time dateTime={notification.createdAt}>{formatDate(notification.createdAt)}</time>{notification.tripId && <span>Trip #{notification.tripId}</span>}</div>
+                  {actionPath && <Link to={actionPath} className="mt-2 inline-block text-sm font-semibold text-[#174d42] hover:underline">Open related trip</Link>}
+                </div>
+                {!notification.isRead && <button type="button" onClick={() => markRead(notification.id)} className="rounded-lg px-3 py-2 text-xs font-semibold text-[#174d42] hover:bg-[#e1eee7]">Mark read</button>}
+              </article>;
+            })}</div>
           )}
         </section>
       </main>
     </div>
   );
+}
+
+function formatType(type: string) {
+  return type.toLowerCase().replace(/_/g, " ").replace(/^\w/, (letter) => letter.toUpperCase());
+}
+
+function formatDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+function Summary({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-2xl border border-[#e8ece7] bg-white p-5"><p className="text-sm text-gray-500">{label}</p><p className="mt-2 text-3xl font-bold text-[#193b35]">{value}</p></div>;
 }

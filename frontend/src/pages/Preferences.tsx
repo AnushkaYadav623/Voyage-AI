@@ -1,244 +1,111 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, Heart } from "lucide-react";
+import { getApiErrorMessage } from "../services/api";
+import { getMyPreferences, submitPreferences, updatePreferences } from "../services/tripService";
+import type { PreferenceRequest } from "../types";
 
-import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-
-const interestOptions = [
-  "Adventure",
-  "Food",
-  "Sightseeing",
-  "Nature",
-  "Shopping",
-  "Nightlife",
-  "Relaxation",
-  "Culture",
-];
-
-const activityOptions = [
-  "Trekking",
-  "Beaches",
-  "Museums",
-  "Local Food",
-  "Photography",
-  "Water Sports",
-  "Shopping",
-  "Camping",
-];
+const interestOptions = ["Adventure", "Food", "Sightseeing", "Nature", "Shopping", "Nightlife", "Relaxation", "Culture"];
 
 export default function Preferences() {
   const { tripId } = useParams();
-  const navigate = useNavigate();
-
-  const [budget, setBudget] = useState("");
-  const [travelStyle, setTravelStyle] = useState("Balanced");
-  const [interests, setInterests] = useState<string[]>([]);
-  const [activities, setActivities] = useState<string[]>([]);
-  const [notes, setNotes] = useState("");
+  const id = Number(tripId);
+  const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [minBudget, setMinBudget] = useState("");
+  const [maxBudget, setMaxBudget] = useState("");
+  const [destinationsText, setDestinationsText] = useState("");
+  const [interests, setInterests] = useState<string[]>([]);
+  const [foodPreferences, setFoodPreferences] = useState("");
+  const [accommodationPreferences, setAccommodationPreferences] = useState("");
+  const [transportationPreferences, setTransportationPreferences] = useState("");
 
-  const toggleOption = (
-    option: string,
-    selected: string[],
-    setter: (value: string[]) => void
-  ) => {
-    setter(
-      selected.includes(option)
-        ? selected.filter((item) => item !== option)
-        : [...selected, option]
-    );
+  useEffect(() => {
+    let active = true;
+    getMyPreferences(id)
+      .then((preference) => {
+        if (!active || !preference) return;
+        setSaved(true);
+        setMinBudget(String(preference.minBudget));
+        setMaxBudget(String(preference.maxBudget));
+        setDestinationsText(preference.destinations.join(", "));
+        setInterests(preference.interests);
+        setFoodPreferences(preference.foodPreferences || "");
+        setAccommodationPreferences(preference.accommodationPreferences || "");
+        setTransportationPreferences(preference.transportationPreferences || "");
+      })
+      .catch((requestError: unknown) => {
+        if (active) setError(getApiErrorMessage(requestError));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [id]);
+
+  const toggleInterest = (item: string) => {
+    setInterests((current) => current.includes(item) ? current.filter((value) => value !== item) : [...current, item]);
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    if (!budget || Number(budget) <= 0) {
-      setMessage("Please enter a valid budget.");
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    if (!Number(minBudget) || !Number(maxBudget) || Number(maxBudget) < Number(minBudget)) {
+      setError("Enter positive minimum and maximum budgets, with the maximum at least the minimum.");
       return;
     }
-
     if (interests.length === 0) {
-      setMessage("Please select at least one interest.");
+      setError("Select at least one interest.");
       return;
     }
-
-    const savedPreferences = JSON.parse(
-      localStorage.getItem("voyagePreferences") || "[]"
-    );
-
-    const preference = {
-      tripId,
-      budget: Number(budget),
-      travelStyle,
+    const request: PreferenceRequest = {
+      minBudget: Number(minBudget),
+      maxBudget: Number(maxBudget),
+      dateRanges: [],
+      destinations: destinationsText.split(",").map((value) => value.trim()).filter(Boolean),
       interests,
-      activities,
-      notes,
-      submittedAt: new Date().toISOString(),
+      foodPreferences,
+      accommodationPreferences,
+      transportationPreferences,
     };
-
-    const updatedPreferences = [
-      ...savedPreferences.filter(
-        (item: { tripId: string }) => item.tripId !== tripId
-      ),
-      preference,
-    ];
-
-    localStorage.setItem(
-      "voyagePreferences",
-      JSON.stringify(updatedPreferences)
-    );
-
-    setMessage("Your preferences have been saved successfully!");
-
-    setTimeout(() => {
-      navigate(`/trips/${tripId}`);
-    }, 1000);
+    setSaving(true);
+    try {
+      if (saved) await updatePreferences(id, request);
+      else await submitPreferences(id, request);
+      setSaved(true);
+      setMessage("Your preferences have been saved to this trip.");
+    } catch (requestError: unknown) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-[#f8f8f3] px-4 py-10">
-      <div className="mx-auto max-w-3xl">
-        <Link
-          to={`/trips/${tripId}`}
-          className="text-sm font-medium text-[#174d42] hover:underline"
-        >
-          ← Back to Trip Workspace
-        </Link>
-
-        <div className="mb-8 mt-6">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#75a995]">
-            Plan Together
-          </p>
-          <h1 className="mt-2 text-3xl font-bold text-[#193b35]">
-            Your Travel Preferences
-          </h1>
-          <p className="mt-3 text-gray-600">
-            Tell us what you enjoy so we can plan a trip that suits you.
-          </p>
-        </div>
-
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm md:p-8"
-        >
-          <section>
-            <h2 className="mb-3 text-lg font-semibold text-[#193b35]">
-              Your Budget
-            </h2>
-            <label className="mb-2 block text-sm text-gray-600">
-              How much are you willing to spend? (₹)
-            </label>
-            <input
-              type="number"
-              min="1"
-              value={budget}
-              onChange={(e) => setBudget(e.target.value)}
-              placeholder="Enter your total budget"
-              className="form-input"
-              required
-            />
-          </section>
-
-          <section>
-            <h2 className="mb-3 text-lg font-semibold text-[#193b35]">
-              Travel Style
-            </h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {["Budget", "Balanced", "Luxury"].map((style) => (
-                <button
-                  key={style}
-                  type="button"
-                  onClick={() => setTravelStyle(style)}
-                  className={`rounded-xl border px-4 py-3 text-sm font-medium transition ${
-                    travelStyle === style
-                      ? "border-[#174d42] bg-[#e1eee7] text-[#174d42]"
-                      : "border-gray-200 text-gray-600 hover:border-[#75a995]"
-                  }`}
-                >
-                  {style}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-[#193b35]">
-              Your Interests
-            </h2>
-            <p className="mb-4 text-sm text-gray-500">
-              Select everything you enjoy.
-            </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {interestOptions.map((interest) => (
-                <button
-                  key={interest}
-                  type="button"
-                  onClick={() =>
-                    toggleOption(interest, interests, setInterests)
-                  }
-                  className={`rounded-xl border px-3 py-3 text-sm transition ${
-                    interests.includes(interest)
-                      ? "border-[#174d42] bg-[#e1eee7] font-semibold text-[#174d42]"
-                      : "border-gray-200 text-gray-600 hover:border-[#75a995]"
-                  }`}
-                >
-                  {interests.includes(interest) ? "✓ " : ""}
-                  {interest}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-[#193b35]">
-              Preferred Activities
-            </h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {activityOptions.map((activity) => (
-                <button
-                  key={activity}
-                  type="button"
-                  onClick={() =>
-                    toggleOption(activity, activities, setActivities)
-                  }
-                  className={`rounded-xl border px-3 py-3 text-sm transition ${
-                    activities.includes(activity)
-                      ? "border-[#174d42] bg-[#e1eee7] font-semibold text-[#174d42]"
-                      : "border-gray-200 text-gray-600 hover:border-[#75a995]"
-                  }`}
-                >
-                  {activities.includes(activity) ? "✓ " : ""}
-                  {activity}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <h2 className="mb-2 text-lg font-semibold text-[#193b35]">
-              Additional Preferences
-            </h2>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={4}
-              placeholder="Anything else we should know about your trip?"
-              className="form-input resize-none"
-            />
-          </section>
-
-          {message && (
-            <p className="rounded-lg bg-[#e1eee7] p-3 text-sm text-[#174d42]">
-              {message}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            className="w-full rounded-xl bg-[#174d42] px-6 py-3 font-semibold text-white transition hover:bg-[#10372f]"
-          >
-            Save My Preferences
-          </button>
-        </form>
-      </div>
+      <main className="mx-auto max-w-3xl">
+        <Link to={`/trips/${tripId}`} className="inline-flex items-center gap-2 text-sm font-medium text-[#174d42]"><ArrowLeft size={16} />Back to Trip Workspace</Link>
+        <header className="mb-8 mt-6"><p className="text-sm font-semibold uppercase tracking-wider text-[#75a995]">Plan Together</p><h1 className="mt-2 text-3xl font-bold text-[#193b35]">Your Travel Preferences</h1><p className="mt-3 text-gray-600">Share your budget, destinations, and needs with the group.</p></header>
+        {loading ? <div className="state-panel" role="status">Loading your preferences…</div> : (
+          <form onSubmit={handleSubmit} className="space-y-7 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm md:p-8">
+            <section><h2 className="mb-3 text-lg font-semibold text-[#193b35]">Budget range (₹)</h2><div className="grid gap-4 sm:grid-cols-2"><Field label="Minimum budget"><input type="number" min="1" value={minBudget} onChange={(event) => setMinBudget(event.target.value)} className="form-input" required /></Field><Field label="Maximum budget"><input type="number" min="1" value={maxBudget} onChange={(event) => setMaxBudget(event.target.value)} className="form-input" required /></Field></div></section>
+            <section><Field label="Destinations you are interested in"><input value={destinationsText} onChange={(event) => setDestinationsText(event.target.value)} placeholder="Goa, Manali, Jaipur" className="form-input" /><span className="mt-1 block text-xs text-gray-500">Separate multiple destinations with commas.</span></Field></section>
+            <section><h2 className="mb-3 text-lg font-semibold text-[#193b35]">Your interests</h2><div className="flex flex-wrap gap-2">{interestOptions.map((item) => <button key={item} type="button" aria-pressed={interests.includes(item)} onClick={() => toggleInterest(item)} className={`rounded-full border px-4 py-2 text-sm ${interests.includes(item) ? "border-[#174d42] bg-[#e1eee7] font-semibold text-[#174d42]" : "border-gray-200 text-gray-600"}`}>{interests.includes(item) ? "✓ " : ""}{item}</button>)}</div></section>
+            <section className="grid gap-4 sm:grid-cols-3"><Field label="Food"><input value={foodPreferences} onChange={(event) => setFoodPreferences(event.target.value)} placeholder="Vegetarian" className="form-input" /></Field><Field label="Accommodation"><input value={accommodationPreferences} onChange={(event) => setAccommodationPreferences(event.target.value)} placeholder="Hotel, hostel…" className="form-input" /></Field><Field label="Transportation"><input value={transportationPreferences} onChange={(event) => setTransportationPreferences(event.target.value)} placeholder="Flight, train…" className="form-input" /></Field></section>
+            {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+            {message && <p role="status" className="rounded-lg bg-[#e1eee7] p-3 text-sm text-[#174d42]">{message}</p>}
+            <button type="submit" disabled={saving} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#174d42] px-6 py-3 font-semibold text-white disabled:opacity-60"><Heart size={17} />{saving ? "Saving…" : "Save My Preferences"}</button>
+          </form>
+        )}
+      </main>
     </div>
   );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return <label className="block"><span className="mb-2 block text-sm font-semibold text-gray-700">{label}</span>{children}</label>;
 }

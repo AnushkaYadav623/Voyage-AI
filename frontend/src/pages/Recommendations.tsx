@@ -1,208 +1,91 @@
-import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, MapPin, Sparkles, Wallet, Heart, Check } from "lucide-react";
-
-const recommendations = [
-  {
-    name: "North Goa",
-    location: "Goa, India",
-    description:
-      "Perfect for beaches, nightlife, water sports and exploring local cafes.",
-    budget: "₹12,000 – ₹18,000",
-    match: 96,
-    tags: ["Beaches", "Nightlife", "Food"],
-    activities: ["Baga Beach", "Water Sports", "Fort Aguada"],
-  },
-  {
-    name: "South Goa",
-    location: "Goa, India",
-    description:
-      "A peaceful destination with beautiful beaches, nature and relaxation.",
-    budget: "₹10,000 – ₹16,000",
-    match: 91,
-    tags: ["Nature", "Relaxation", "Sightseeing"],
-    activities: ["Palolem Beach", "Dudhsagar Falls", "Spice Plantation"],
-  },
-  {
-    name: "Gokarna",
-    location: "Karnataka, India",
-    description:
-      "A budget-friendly coastal destination with scenic beaches and trekking.",
-    budget: "₹8,000 – ₹13,000",
-    match: 87,
-    tags: ["Adventure", "Nature", "Beaches"],
-    activities: ["Om Beach", "Beach Trek", "Kudle Beach"],
-  },
-];
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, Check, MapPin, Sparkles, Wallet } from "lucide-react";
+import { getApiErrorMessage } from "../services/api";
+import { generateRecommendations, getRecommendations, selectDestination } from "../services/aiService";
+import type { Destination } from "../types";
 
 export default function Recommendations() {
   const { tripId } = useParams();
-  const navigate = useNavigate();
+  const id = Number(tripId);
+  const [destinations, setDestinations] = useState<Destination[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [selectingId, setSelectingId] = useState<number | null>(null);
+  const [error, setError] = useState("");
 
-  const [selectedDestination, setSelectedDestination] =
-    useState("");
+  useEffect(() => {
+    let active = true;
+    getRecommendations(id)
+      .then((data) => { if (active) setDestinations(data); })
+      .catch((requestError: unknown) => { if (active) setError(getApiErrorMessage(requestError)); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [id]);
 
-  const handleSelect = (name: string) => {
-    setSelectedDestination(name);
+  const generate = async () => {
+    setGenerating(true);
+    setError("");
+    try {
+      setDestinations(await generateRecommendations(id));
+    } catch (requestError: unknown) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setGenerating(false);
+    }
+  };
 
-    localStorage.setItem(
-      `voyageSelectedDestination_${tripId}`,
-      name
-    );
+  const select = async (destinationId: number) => {
+    setSelectingId(destinationId);
+    setError("");
+    try {
+      const selected = await selectDestination(id, destinationId);
+      setDestinations((current) => current.map((item) => ({ ...item, isSelected: item.id === selected.id })));
+    } catch (requestError: unknown) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setSelectingId(null);
+    }
   };
 
   return (
     <div className="min-h-screen bg-[#f8f8f3] px-4 py-10">
-      <div className="mx-auto max-w-6xl">
-        <button
-          onClick={() => navigate(`/trips/${tripId}`)}
-          className="mb-6 flex items-center gap-2 text-sm font-medium text-[#174d42] hover:underline"
-        >
-          <ArrowLeft size={17} />
-          Back to Trip Workspace
-        </button>
-
-        <div className="mb-8">
-          <div className="mb-3 flex items-center gap-2 text-[#75a995]">
-            <Sparkles size={19} />
-            <span className="text-sm font-semibold uppercase tracking-wider">
-              Smart Travel Suggestions
-            </span>
-          </div>
-
-          <h1 className="text-3xl font-bold text-[#193b35]">
-            AI Recommendations
-          </h1>
-
-          <p className="mt-3 max-w-2xl text-gray-600">
-            Explore destinations selected to match your group's travel
-            interests, budget and preferences.
-          </p>
-        </div>
-
-        <div className="mb-8 rounded-2xl border border-[#dce9df] bg-[#e1eee7] p-5">
-          <div className="flex items-start gap-3">
-            <Sparkles className="mt-1 shrink-0 text-[#174d42]" />
-            <div>
-              <h2 className="font-semibold text-[#174d42]">
-                Recommendations are ready!
-              </h2>
-              <p className="mt-1 text-sm text-[#42665a]">
-                These are sample suggestions for the frontend demo.
-                Personalized AI recommendations will be connected later.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {recommendations.map((destination) => {
-            const isSelected =
-              selectedDestination === destination.name;
-
-            return (
-              <div
-                key={destination.name}
-                className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-              >
-                <div className="flex h-36 items-center justify-center bg-gradient-to-br from-[#174d42] to-[#75a995]">
-                  <MapPin size={42} className="text-white" />
-                </div>
-
+      <main className="mx-auto max-w-6xl">
+        <Link to={`/trips/${tripId}`} className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#174d42]"><ArrowLeft size={17} />Back to Trip Workspace</Link>
+        <header className="mb-8"><div className="mb-3 flex items-center gap-2 text-[#75a995]"><Sparkles size={19} /><span className="text-sm font-semibold uppercase tracking-wider">Smart Travel Suggestions</span></div><h1 className="text-3xl font-bold text-[#193b35]">AI Recommendations</h1><p className="mt-3 max-w-2xl text-gray-600">Generate destination recommendations from this trip’s group preferences.</p></header>
+        <div className="mb-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#dce9df] bg-[#e1eee7] p-5"><p className="text-sm text-[#42665a]">Recommendations are generated by the connected AI service and saved to this trip.</p><button type="button" disabled={generating} onClick={generate} className="rounded-xl bg-[#174d42] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">{generating ? "Generating…" : destinations.length ? "Refresh recommendations" : "Generate recommendations"}</button></div>
+        {error && <p role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+        {loading ? <div className="state-panel" role="status">Loading saved recommendations…</div> : destinations.length === 0 ? (
+          <div className="state-panel"><Sparkles size={28} className="mx-auto text-[#75a995]" /><h2 className="mt-4 font-bold text-[#193b35]">No recommendations yet</h2><p className="mt-2 text-sm text-gray-500">Generate recommendations after your group has added preferences.</p></div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {destinations.map((destination) => (
+              <article key={destination.id} className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                <div className="flex h-36 items-center justify-center bg-gradient-to-br from-[#174d42] to-[#75a995]"><MapPin size={42} className="text-white" /></div>
                 <div className="p-5">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="text-xl font-bold text-[#193b35]">
-                      {destination.name}
-                    </h2>
-
-                    <span className="rounded-full bg-[#e1eee7] px-3 py-1 text-xs font-bold text-[#174d42]">
-                      {destination.match}% match
-                    </span>
-                  </div>
-
-                  <p className="mb-3 flex items-center gap-2 text-sm text-gray-500">
-                    <MapPin size={15} />
-                    {destination.location}
-                  </p>
-
-                  <p className="mb-4 text-sm leading-6 text-gray-600">
-                    {destination.description}
-                  </p>
-
-                  <div className="mb-4 flex items-center gap-2 text-sm font-medium text-[#174d42]">
-                    <Wallet size={16} />
-                    {destination.budget}
-                  </div>
-
-                  <div className="mb-4 flex flex-wrap gap-2">
-                    {destination.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="mb-5">
-                    <h3 className="mb-2 text-sm font-semibold text-[#193b35]">
-                      Suggested Activities
-                    </h3>
-
-                    <ul className="space-y-2">
-                      {destination.activities.map((activity) => (
-                        <li
-                          key={activity}
-                          className="flex items-center gap-2 text-sm text-gray-600"
-                        >
-                          <Check size={15} className="text-[#75a995]" />
-                          {activity}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <button
-                    onClick={() => handleSelect(destination.name)}
-                    className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
-                      isSelected
-                        ? "bg-[#e1eee7] text-[#174d42]"
-                        : "bg-[#174d42] text-white hover:bg-[#10372f]"
-                    }`}
-                  >
-                    {isSelected ? (
-                      <>
-                        <Heart size={16} />
-                        Selected
-                      </>
-                    ) : (
-                      "Select Destination"
-                    )}
+                  <div className="flex items-start justify-between gap-2"><h2 className="text-xl font-bold text-[#193b35]">{destination.name}</h2>{destination.aiConfidenceScore != null && <span className="rounded-full bg-[#e1eee7] px-3 py-1 text-xs font-bold text-[#174d42]">{Math.round(destination.aiConfidenceScore * 100)}% match</span>}</div>
+                  <p className="mt-2 flex items-center gap-2 text-sm text-gray-500"><MapPin size={15} />{destination.country}</p>
+                  <p className="mt-3 text-sm leading-6 text-gray-600">{destination.description}</p>
+                  {destination.estimatedCostPerPerson != null && <p className="mt-4 flex items-center gap-2 text-sm font-medium text-[#174d42]"><Wallet size={16} />₹{destination.estimatedCostPerPerson.toLocaleString("en-IN")} per person</p>}
+                  {destination.recommendationReason && <p className="mt-4 rounded-lg bg-[#f6f8f5] p-3 text-sm text-gray-600">{destination.recommendationReason}</p>}
+                  <RecommendationDetail label="Interests" value={destination.interestCompatibility} />
+                  <RecommendationDetail label="Stay" value={destination.accommodationSuggestions} />
+                  <RecommendationDetail label="Attractions" value={destination.attractionSuggestions} />
+                  <RecommendationDetail label="Food & transport" value={[destination.foodSuggestions, destination.transportationSuggestions].filter(Boolean).join(" · ")} />
+                  <button type="button" disabled={selectingId !== null} onClick={() => select(destination.id)} className={`mt-5 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${destination.isSelected ? "bg-[#e1eee7] text-[#174d42]" : "bg-[#174d42] text-white hover:bg-[#10372f]"} disabled:opacity-60`}>
+                    {destination.isSelected ? <><Check size={16} />Selected for this trip</> : selectingId === destination.id ? "Saving…" : "Select destination"}
                   </button>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {selectedDestination && (
-          <div className="mt-8 rounded-2xl border border-[#dce9df] bg-white p-5">
-            <p className="font-semibold text-[#174d42]">
-              Selected destination: {selectedDestination}
-            </p>
-            <p className="mt-1 text-sm text-gray-500">
-              Your selection has been saved locally for this trip.
-            </p>
-            <button
-              onClick={() => navigate(`/voting/${tripId}`)}
-              className="mt-4 rounded-xl bg-[#174d42] px-5 py-3 text-sm font-semibold text-white hover:bg-[#10372f]"
-            >
-              Continue to Voting
-            </button>
+              </article>
+            ))}
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
+}
+
+function RecommendationDetail({ label, value }: { label: string; value: string }) {
+  if (!value) return null;
+  return <p className="mt-3 text-xs leading-5 text-gray-500"><span className="font-semibold text-gray-700">{label}: </span>{value}</p>;
 }

@@ -1,17 +1,29 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Compass,
   Menu,
   X,
   ArrowUpRight,
+  LayoutDashboard,
+  LogOut,
+  UserRound,
+  Bell,
 } from "lucide-react";
+import { useAuth } from "../context/useAuth";
 
 export default function Navbar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const closeMenu = () => setMenuOpen(false);
+  const handleLogout = () => {
+    logout();
+    closeMenu();
+    navigate("/login");
+  };
 
   return (
     <nav className="site-navbar">
@@ -54,17 +66,19 @@ export default function Navbar() {
 
         {/* Desktop actions */}
         <div className="hidden items-center gap-5 md:flex">
-          <Link
-            to="/login"
-            className="nav-link"
-          >
-            Login
-          </Link>
-
-          <Link to="/register" className="btn-primary">
-            Get Started
-            <ArrowUpRight size={16} />
-          </Link>
+          {user ? (
+            <>
+              <Link to="/dashboard" className="nav-link inline-flex items-center gap-2"><LayoutDashboard size={16} />Dashboard</Link>
+              <Link to="/notifications" className="nav-link inline-flex items-center gap-2"><Bell size={16} />Notifications</Link>
+              <Link to="/profile" className="nav-link inline-flex items-center gap-2"><UserRound size={16} />{user.name}</Link>
+              <button type="button" onClick={handleLogout} className="nav-link inline-flex items-center gap-2"><LogOut size={16} />Logout</button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="nav-link">Login</Link>
+              <Link to="/register" className="btn-primary">Get Started<ArrowUpRight size={16} /></Link>
+            </>
+          )}
         </div>
 
         {/* Mobile menu button */}
@@ -107,22 +121,19 @@ export default function Navbar() {
               About
             </a>
 
-            <Link
-              to="/login"
-              onClick={closeMenu}
-              className="nav-link"
-            >
-              Login
-            </Link>
-
-            <Link
-              to="/register"
-              onClick={closeMenu}
-              className="btn-primary"
-            >
-              Get Started
-              <ArrowUpRight size={16} />
-            </Link>
+            {user ? (
+              <>
+                <Link to="/dashboard" onClick={closeMenu} className="nav-link">Dashboard</Link>
+                <Link to="/notifications" onClick={closeMenu} className="nav-link">Notifications</Link>
+                <Link to="/profile" onClick={closeMenu} className="nav-link">My Profile</Link>
+                <button type="button" onClick={handleLogout} className="nav-link text-left">Logout</button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" onClick={closeMenu} className="nav-link">Login</Link>
+                <Link to="/register" onClick={closeMenu} className="btn-primary">Get Started<ArrowUpRight size={16} /></Link>
+              </>
+            )}
           </div>
         </div>
       )}

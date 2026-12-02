@@ -51,6 +51,28 @@ resulting schema and does not update it.
    .\mvnw.cmd test
    ```
 
+## Frontend: local setup
+
+1. Copy the frontend environment template and install dependencies:
+
+   ```powershell
+   Set-Location frontend
+   Copy-Item .env.example .env
+   npm install
+   ```
+
+   `VITE_API_BASE_URL` should point to the Spring Boot API (the template uses
+   `http://localhost:8080/api`). Keep `.env` local.
+
+2. Start the frontend:
+
+   ```powershell
+   npm run dev
+   ```
+
+   Sign in through the app to store a JWT; the frontend API client attaches it
+   as a Bearer token to authenticated requests.
+
 ## Collaborative API workflows
 
 All trip poll and expense endpoints require an authenticated trip member:
