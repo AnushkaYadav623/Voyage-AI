@@ -3,6 +3,8 @@ export interface User {
   name: string;
   email: string;
   profileImageUrl?: string | null;
+  statusTag?: string | null;
+  createdAt?: string;
 }
 
 export interface Trip {
@@ -57,6 +59,7 @@ export interface Destination {
 export interface PreferenceRequest {
   minBudget: number;
   maxBudget: number;
+  travelPace: "RELAXED" | "BALANCED" | "PACKED" | null;
   dateRanges: Array<{ startDate: string; endDate: string }>;
   destinations: string[];
   interests: string[];
@@ -77,6 +80,7 @@ export interface PollOption {
   id: number;
   optionText: string;
   voteCount: number;
+  voters: Array<{ userId: number; name: string }>;
 }
 
 export interface Poll {
@@ -165,6 +169,7 @@ export interface ItineraryModifyRequest {
 
 export interface ConflictAnalysis {
   tripId: number;
+  analysisId: number | null;
   conflicts: Array<{
     type: string;
     description: string;
@@ -177,6 +182,9 @@ export interface ConflictAnalysis {
     reasoning: string;
     alternativeOption: string;
   }>;
+  generalRecommendations: string[];
+  disclaimer: string | null;
+  generatedAt: string | null;
 }
 
 export interface TripNotification {

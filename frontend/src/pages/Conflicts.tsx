@@ -25,10 +25,10 @@ export default function Conflicts() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8f8f3] px-4 py-10">
+    <div className="app-page px-4 py-10">
       <main className="mx-auto max-w-5xl">
         <Link to={`/trips/${tripId}`} className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#174d42]"><ArrowLeft size={17} />Back to Trip Workspace</Link>
-        <header className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><div className="mb-3 flex items-center gap-2 text-[#75a995]"><Sparkles size={20} /><span className="text-sm font-semibold uppercase tracking-wider">Smart Group Decisions</span></div><h1 className="text-3xl font-bold text-[#193b35]">Conflict Resolution</h1><p className="mt-3 max-w-2xl text-gray-600">Ask the AI service to analyze submitted group preferences and suggest compromises.</p></div><button type="button" disabled={loading} onClick={analyze} className="rounded-xl bg-[#174d42] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">{loading ? "Analyzing…" : analysis ? "Refresh analysis" : "Analyze group preferences"}</button></header>
+        <header className="page-heading mb-7 flex flex-wrap items-end justify-between gap-4"><div><div className="page-kicker"><Sparkles size={18} /><span>Smart Group Decisions</span></div><h1 className="page-title">Conflict Resolution</h1><p className="page-description">Ask the AI service to analyze submitted group preferences and suggest compromises.</p></div><button type="button" disabled={loading} onClick={analyze} className="rounded-xl bg-[#174d42] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#10372f] disabled:opacity-60">{loading ? "Analyzing…" : analysis ? "Refresh analysis" : "Analyze group preferences"}</button></header>
         {error && <p role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
         {!analysis && !loading && <div className="state-panel"><Sparkles size={30} className="mx-auto text-[#75a995]" /><h2 className="mt-4 font-bold text-[#193b35]">Conflict analysis is ready when you are</h2><p className="mx-auto mt-2 max-w-md text-sm text-gray-500">Run an analysis to get current conflicts and suggested compromises from the backend.</p></div>}
         {analysis && (
@@ -37,7 +37,7 @@ export default function Conflicts() {
             {analysis.conflicts.length === 0 ? <div className="state-panel mb-6"><Users size={28} className="mx-auto text-[#75a995]" /><h2 className="mt-3 font-bold text-[#193b35]">No conflicts detected</h2><p className="mt-2 text-sm text-gray-500">The latest group preferences have no significant conflicts.</p></div> : <section className="space-y-5">
               {analysis.conflicts.map((conflict, index) => {
                 const compromise = analysis.suggestedCompromises.find((item) => item.conflictType.toLowerCase() === conflict.type.toLowerCase());
-                return <article key={`${conflict.type}-${index}`} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm md:p-7">
+                return <article key={`${conflict.type}-${index}`} className="surface-card rounded-2xl p-6 md:p-7">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="rounded-xl bg-amber-50 p-3 text-amber-700"><AlertTriangle size={20} /></div><div><h2 className="text-lg font-bold text-[#193b35]">{formatType(conflict.type)} conflict</h2><p className="text-xs text-gray-500">Severity: {conflict.severity}</p></div></div><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">{formatType(conflict.severity)}</span></div>
                   <p className="text-sm leading-6 text-gray-600">{conflict.description}</p>
                   {conflict.involvedMembers.length > 0 && <p className="mt-3 text-xs text-gray-500">Involved: {conflict.involvedMembers.join(", ")}</p>}
@@ -58,5 +58,5 @@ function formatType(value: string) {
 }
 
 function Summary({ label, value }: { label: string; value: number }) {
-  return <div className="rounded-2xl border border-gray-100 bg-white p-5"><p className="text-sm text-gray-500">{label}</p><p className="mt-2 text-3xl font-bold text-[#193b35]">{value}</p></div>;
+  return <div className="surface-card rounded-2xl p-5"><p className="text-sm text-gray-500">{label}</p><p className="mt-2 text-3xl font-bold text-[#193b35]">{value}</p></div>;
 }

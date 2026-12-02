@@ -43,7 +43,7 @@ export default function Dashboard() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f6f8f5]">
+    <div className="app-page">
       <main className="mx-auto max-w-7xl px-5 py-8 md:px-10">
         <section className="relative overflow-hidden rounded-[28px] bg-[#174d42] px-7 py-10 text-white shadow-lg md:px-12 md:py-14">
           <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border-[35px] border-white/5" />
@@ -70,6 +70,12 @@ export default function Dashboard() {
           <Plane className="absolute bottom-9 right-12 hidden h-32 w-32 rotate-[-15deg] text-white/10 md:block" />
         </section>
 
+        <nav className="dashboard-nav mt-6" aria-label="Dashboard shortcuts">
+          <a href="#my-trips" className="dashboard-nav-link"><Compass size={16} />My Trips</a>
+          <Link to="/join-trip" className="dashboard-nav-link"><Users size={16} />Browse Trips</Link>
+          <Link to="/notifications" className="dashboard-nav-link"><Bell size={16} />Notifications</Link>
+        </nav>
+
         <section className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard icon={<Compass size={21} />} label="Your trips" value={loading ? "…" : String(trips.length)} />
           <StatCard icon={<Users size={21} />} label="Planning together" value="Shared workspaces" />
@@ -83,11 +89,11 @@ export default function Dashboard() {
             <QuickAction icon={<Plus size={22} />} title="Create a new trip" description="Start planning an adventure with your friends." link="/create-trip" action="Create trip" />
             <QuickAction icon={<LogIn size={22} />} title="Join a group trip" description="Have an invitation code? Join your group." link="/join-trip" action="Join trip" />
             <QuickAction icon={<Bell size={22} />} title="Notifications" description="Stay up to date with trip activity." link="/notifications" action="View notifications" />
-            <QuickAction icon={<Users size={22} />} title="My trips" description="Open a shared trip workspace." link="/dashboard" action="Browse trips" />
+            <QuickAction icon={<Users size={22} />} title="Browse trips" description="Join a shared workspace with an invitation code." link="/join-trip" action="Join a trip" />
           </div>
         </section>
 
-        <section className="mt-12 pb-12">
+        <section id="my-trips" className="mt-12 scroll-mt-28 pb-12">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-bold text-[#193b35]">My Trips</h2>

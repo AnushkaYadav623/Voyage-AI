@@ -5,34 +5,53 @@
   justify-content: center;
   align-items: center;
   border: 1px solid var(--border);
-  border-radius: 1rem;
+  border-radius: 1.125rem;
   background: var(--surface);
   padding: 2rem;
   text-align: center;
-  box-shadow: 0 8px 26px #193b3508;
+  box-shadow: 0 10px 30px #193b350a;
 }
 
-.map-surface {
-  isolation: isolate;
-  overflow: hidden;
-  background-color: #e8f0e8;
-  background-image:
-    linear-gradient(34deg, transparent 47%, #c1d9c8 48%, #c1d9c8 49%, transparent 50%),
-    linear-gradient(122deg, transparent 43%, #d2e3d4 44%, #d2e3d4 45%, transparent 46%),
-    linear-gradient(0deg, #dcebdc 1px, transparent 1px),
-    linear-gradient(90deg, #dcebdc 1px, transparent 1px);
-  background-size: 170px 150px, 210px 180px, 32px 32px, 32px 32px;
+.page-heading {
+  color: var(--text);
 }
 
-.map-pin-pulse {
-  animation: mapPulse 2.8s ease-in-out infinite;
+.page-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #5d8a76;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-@keyframes mapPulse {
-  0%, 100% { box-shadow: 0 0 0 0 #174d4230, 0 10px 24px #193b3520; }
-  50% { box-shadow: 0 0 0 15px #174d4200, 0 10px 24px #193b3520; }
+.page-title {
+  margin-top: 11px;
+  color: #193b35;
+  font-size: clamp(1.8rem, 3vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .map-pin-pulse { animation: none; }
+.page-description {
+  max-width: 42rem;
+  margin-top: 12px;
+  color: #69776f;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.surface-card {
+  border: 1px solid #e8ece7;
+  background: #fff;
+  box-shadow: 0 8px 26px #193b3509;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.surface-card:hover {
+  border-color: #dce8df;
+  box-shadow: 0 13px 34px #193b3510;
 }

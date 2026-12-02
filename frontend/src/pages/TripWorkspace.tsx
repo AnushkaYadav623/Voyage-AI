@@ -86,20 +86,23 @@ export default function TripWorkspace() {
     : "Dates to be planned";
 
   return (
-    <div className="min-h-screen bg-[#f6f8f5] px-5 py-8 md:px-10">
+    <div className="app-page px-5 py-8 md:px-10">
       <main className="mx-auto max-w-7xl">
         <Link to="/dashboard" className="inline-flex items-center gap-2 text-sm font-semibold text-[#174d42]"><ArrowLeft size={17} />Back to Dashboard</Link>
         <section className="relative mt-7 overflow-hidden rounded-[28px] bg-[#174d42] p-7 text-white shadow-lg md:p-10">
           <div className="absolute -right-12 -top-20 h-72 w-72 rounded-full border-[35px] border-white/5" />
           <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-emerald-100"><Plane size={14} />YOUR GROUP ADVENTURE</div>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-emerald-100"><Plane size={14} />YOUR GROUP ADVENTURE</div>
+              <Link to={`/modify-trip/${id}`} className="workspace-edit-button"><Settings size={17} />Modify Trip</Link>
+            </div>
             <h1 className="mt-5 text-3xl font-bold md:text-4xl">{trip.name}</h1>
             <p className="mt-3 flex items-center gap-2 text-sm text-emerald-100"><MapPin size={17} />{metadata.destination || "Destination to be decided"}</p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <InfoCard label="Travel dates" value={dateLabel} />
               <InfoCard label="Group budget" value={metadata.budget ? `₹${metadata.budget.toLocaleString("en-IN")}` : "Not set"} />
               <InfoCard label="Members" value={`${trip.memberCount} active`} />
-              <Link to={`/modify-trip/${id}`} className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#174d42]"><Settings size={17} />Modify Trip</Link>
+              <span className="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs font-semibold text-emerald-100">{formatStatus(trip.status)}</span>
             </div>
           </div>
           <Plane className="absolute bottom-8 right-10 hidden h-28 w-28 rotate-[-15deg] text-white/10 md:block" />
@@ -149,6 +152,10 @@ export default function TripWorkspace() {
 
 function formatDate(value: string) {
   return new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function formatStatus(value: string) {
+  return value.toLowerCase().replace(/_/g, " ").replace(/^\w/, (letter) => letter.toUpperCase());
 }
 
 function InfoCard({ label, value }: { label: string; value: string }) {
