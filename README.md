@@ -50,3 +50,17 @@ resulting schema and does not update it.
    ```powershell
    .\mvnw.cmd test
    ```
+
+## Collaborative API workflows
+
+All trip poll and expense endpoints require an authenticated trip member:
+
+- `GET/POST /api/trips/{tripId}/polls` lists and creates polls.
+- `GET /api/trips/{tripId}/polls/{pollId}`, `POST .../{pollId}/votes`, and
+  `PATCH .../{pollId}/close` read, vote in, and close a poll.
+- `GET/POST /api/trips/{tripId}/expenses` lists and records trip expenses.
+  Expenses support equal or custom member splits; a member can settle only
+  their own share with `PATCH /api/trips/{tripId}/expenses/{expenseId}/settle`.
+- `GET /api/notifications` and `/api/notifications/unread-count` show only the
+  authenticated user's notifications. `PATCH /api/notifications/{id}/read`
+  and `PATCH /api/notifications/read-all` update only that user's records.

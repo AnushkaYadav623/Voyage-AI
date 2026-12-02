@@ -35,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -402,6 +403,133 @@ class TripSyncApplicationTests {
         ReflectionTestUtils.setField(service, "internalApiKey", "contract-test-key");
         ReflectionTestUtils.setField(service, "devMockFallbackEnabled", enableMockFallback);
         return service;
+    }
+
+    @Test
+    void collaborativeResourcesAreSharedAndStrictlyScoped() throws Exception {
+        String suffix = UUID.randomUUID().toString();
+        String adminToken = register("Poll Admin", "poll-admin-" + suffix + "@example.test");
+        MvcResult tripResult = mockMvc.perform(post("/api/trips")
+                        .header("Authorization", bearer(adminToken))
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Collaborative Test Trip",
+                                "description", "Verifies shared collaboration data"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode trip = responseBody(tripResult).path("data");
+        long tripId = trip.path("id").asLong();
+
+        String memberToken = register("Poll Member", "poll-member-" + suffix + "@example.test");
+        mockMvc.perform(post("/api/trips/join")
+                        .header("Authorization", bearer(memberToken))
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(
+                                Map.of("invitationCode", trip.path("invitationCode").asText()))))
+                .andExpect(status().isOk());
+
+        MvcResult pollResult = mockMvc.perform(post("/api/trips/{tripId}/polls", tripId)
+                        .header("Authorization", bearer(adminToken))
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "question", "Which destination should we choose?",
+                                "pollType", "DESTINATION",
+                                "options", List.of("Kyoto", "Lisbon")))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.status").value("OPEN"))
+                .andReturn();
+        JsonNode poll = responseBody(pollResult).path("data");
+        long pollId = poll.path("id").asLong();
+        long optionId = poll.path("options").get(0).path("id").asLong();
+
+        mockMvc.perform(get("/api/trips/{tripId}/polls", tripId)
+                        .header("Authorization", bearer(memberToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(1)))
+                .andExpect(jsonPath("$.data[0].id").value(pollId));
+
+        mockMvc.perform(post("/api/trips/{tripId}/polls/{pollId}/votes", tripId, pollId)
+                        .header("Authorization", bearer(memberToken))
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of("optionId", optionId))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.selectedOptionId").value(optionId));
+
+        mockMvc.perform(get("/api/trips/{tripId}/polls/{pollId}", tripId, pollId)
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.options[0].voteCount").value(1));
+
+        MvcResult expenseResult = mockMvc.perform(post("/api/trips/{tripId}/expenses", tripId)
+                        .header("Authorization", bearer(adminToken))
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "description", "Shared train tickets",
+                                "amount", new java.math.BigDecimal("24.00"),
+                                "category", "transport",
+                                "splitType", "EQUAL"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.splits", hasSize(2)))
+                .andReturn();
+        long expenseId = responseBody(expenseResult).path("data").path("id").asLong();
+
+        mockMvc.perform(get("/api/trips/{tripId}/expenses", tripId)
+                        .header("Authorization", bearer(memberToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(1)))
+                .andExpect(jsonPath("$.data[0].splits", hasSize(2)))
+                .andExpect(jsonPath("$.data[0].splits[0].shareAmount").value(12.0));
+
+        MvcResult settlementResult = mockMvc.perform(patch("/api/trips/{tripId}/expenses/{expenseId}/settle", tripId, expenseId)
+                        .header("Authorization", bearer(memberToken)))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode settledSplits = responseBody(settlementResult).path("data").path("splits");
+        long settledSplitCount = 0;
+        for (JsonNode split : settledSplits) {
+            if (split.path("isSettled").asBoolean()) settledSplitCount++;
+        }
+        assertEquals(1L, settledSplitCount);
+
+        MvcResult memberNotificationsResult = mockMvc.perform(get("/api/notifications")
+                        .header("Authorization", bearer(memberToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(2)))
+                .andReturn();
+        JsonNode memberNotifications = responseBody(memberNotificationsResult).path("data");
+        long memberNotificationId = memberNotifications.get(0).path("id").asLong();
+        assertEquals(2, responseBody(mockMvc.perform(get("/api/notifications/unread-count")
+                        .header("Authorization", bearer(memberToken)))
+                .andExpect(status().isOk()).andReturn()).path("data").path("count").asLong());
+        mockMvc.perform(get("/api/notifications")
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(0)));
+
+        String outsiderToken = register("Outsider", "outsider-" + suffix + "@example.test");
+        mockMvc.perform(get("/api/trips/{tripId}/polls", tripId)
+                        .header("Authorization", bearer(outsiderToken)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/trips/{tripId}/expenses", tripId)
+                        .header("Authorization", bearer(outsiderToken)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/trips/{tripId}/polls/{pollId}/votes", tripId, pollId)
+                        .header("Authorization", bearer(outsiderToken))
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of("optionId", optionId))))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(patch("/api/notifications/{notificationId}/read", memberNotificationId)
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(patch("/api/notifications/{notificationId}/read", memberNotificationId)
+                        .header("Authorization", bearer(memberToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.isRead").value(true));
+        mockMvc.perform(get("/api/notifications/unread-count")
+                        .header("Authorization", bearer(memberToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.count").value(1));
     }
 
     private com.tripsync.dto.response.AIItineraryResponse.TimeSlotActivity contractActivity(
