@@ -35,6 +35,8 @@ public class AIRecommendationRequest {
     private List<String> interests;
     @JsonProperty("preferred_environments")
     private List<String> preferredEnvironments;
+    @JsonProperty("member_preferences")
+    private List<AIRecommendationMemberPreference> memberPreferences;
     private List<String> activities;
     @JsonProperty("accommodation_preference")
     private String accommodationPreference;

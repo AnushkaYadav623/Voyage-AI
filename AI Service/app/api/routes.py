@@ -94,7 +94,7 @@ async def recommend_destinations(
     _: None = Depends(verify_api_key),
     service: RecommendationService = Depends(get_recommendation_service),
 ) -> DestinationRecommendationResponse:
-    """Generate tailored destination recommendations with suitability scores and cost estimates."""
+    """Forward group and per-member preferences for tailored destination recommendations."""
     request_id = _extract_request_id(request)
     return service.recommend(request=request_body, request_id=request_id)
 

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Bell, CalendarDays, CheckCheck, Info, Sparkles, Vote } from "lucide-react";
 import { getApiErrorMessage } from "../services/api";
 import { getNotifications, getUnreadNotificationCount, markAllNotificationsRead, markNotificationRead } from "../services/collaborationService";
+import { getNotificationNavigationPath } from "../utils/notificationNavigation";
 import type { TripNotification } from "../types";
 
 const icons: Record<string, typeof Bell> = {
@@ -19,12 +20,14 @@ const icons: Record<string, typeof Bell> = {
 };
 
 export default function Notifications() {
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState<TripNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [filter, setFilter] = useState<"ALL" | "UNREAD">("ALL");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [markingNotificationId, setMarkingNotificationId] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -39,14 +42,31 @@ export default function Notifications() {
     return () => { active = false; };
   }, []);
 
-  const markRead = async (notificationId: number) => {
+  const openNotification = async (notification: TripNotification) => {
+    if (markingNotificationId === notification.id) return;
     setError("");
+    setMarkingNotificationId(notification.id);
     try {
-      const updated = await markNotificationRead(notificationId);
-      setNotifications((current) => current.map((item) => item.id === updated.id ? updated : item));
-      setUnreadCount((current) => Math.max(0, current - 1));
+      if (!notification.isRead) {
+        const updated = await markNotificationRead(notification.id);
+        setNotifications((current) => current.map((item) => item.id === updated.id ? updated : item));
+        setUnreadCount((current) => Math.max(0, current - 1));
+      }
+      navigate(getNotificationNavigationPath(notification) ?? "/notifications");
     } catch (requestError: unknown) {
       setError(getApiErrorMessage(requestError));
+    } finally {
+      setMarkingNotificationId(null);
+    }
+  };
+
+  const handleNotificationKeyDown = (
+    event: ReactKeyboardEvent<HTMLElement>,
+    notification: TripNotification,
+  ) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      void openNotification(notification);
     }
   };
 
@@ -81,16 +101,22 @@ export default function Notifications() {
           {loading ? <div className="state-panel border-0 shadow-none" role="status">Loading notifications…</div> : visible.length === 0 ? <div className="state-panel border-0 shadow-none"><Bell size={34} className="mx-auto text-[#75a995]" /><h2 className="mt-4 font-bold text-[#193b35]">{filter === "UNREAD" ? "No unread notifications" : "You’re all caught up"}</h2><p className="mt-2 text-sm text-gray-500">New trip activity will appear here.</p></div> : (
             <div className="divide-y divide-gray-100">{visible.map((notification) => {
               const Icon = icons[notification.notificationType] || Bell;
-              const actionPath = notification.actionUrl?.startsWith("/") ? notification.actionUrl : null;
-              return <article key={notification.id} className={`flex flex-wrap items-start gap-4 p-5 ${notification.isRead ? "bg-white" : "bg-[#f5faf6]"}`}>
+              return <article
+                key={notification.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`Open notification: ${notification.message}`}
+                aria-busy={markingNotificationId === notification.id}
+                onClick={() => void openNotification(notification)}
+                onKeyDown={(event) => handleNotificationKeyDown(event, notification)}
+                className={`flex cursor-pointer flex-wrap items-start gap-4 p-5 transition hover:bg-[#edf5ef] active:scale-[0.995] focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#75a995] ${notification.isRead ? "bg-white" : "bg-[#f5faf6]"}`}
+              >
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e1eee7] text-[#174d42]"><Icon size={21} /></div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2"><h2 className="font-bold text-[#193b35]">{formatType(notification.notificationType)}</h2>{!notification.isRead && <span className="rounded-full bg-[#e1eee7] px-2 py-1 text-xs font-semibold text-[#174d42]">New</span>}</div>
                   <p className="mt-1 text-sm leading-6 text-gray-600">{notification.message}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-400"><span>{formatType(notification.notificationType)}</span><span>·</span><time dateTime={notification.createdAt}>{formatDate(notification.createdAt)}</time>{notification.tripId && <span>Trip #{notification.tripId}</span>}</div>
-                  {actionPath && <Link to={actionPath} className="mt-2 inline-block text-sm font-semibold text-[#174d42] hover:underline">Open related trip</Link>}
                 </div>
-                {!notification.isRead && <button type="button" onClick={() => markRead(notification.id)} className="rounded-lg px-3 py-2 text-xs font-semibold text-[#174d42] hover:bg-[#e1eee7]">Mark read</button>}
               </article>;
             })}</div>
           )}

@@ -67,7 +67,7 @@ export default function Recommendations() {
                   <p className="mt-2 flex items-center gap-2 text-sm text-gray-500"><MapPin size={15} />{destination.country}</p>
                   <p className="mt-3 text-sm leading-6 text-gray-600">{destination.description}</p>
                   {destination.estimatedCostPerPerson != null && <p className="mt-4 flex items-center gap-2 text-sm font-medium text-[#174d42]"><Wallet size={16} />₹{destination.estimatedCostPerPerson.toLocaleString("en-IN")} per person</p>}
-                  {destination.recommendationReason && <p className="mt-4 rounded-lg bg-[#f6f8f5] p-3 text-sm text-gray-600">{destination.recommendationReason}</p>}
+                  {destination.recommendationReason && <p className="mt-4 rounded-lg bg-[#f6f8f5] p-3 text-sm leading-6 text-gray-600"><span className="font-semibold text-[#315347]">Why this fits the group: </span>{destination.recommendationReason}</p>}
                   <RecommendationDetail label="Interests" value={destination.interestCompatibility} />
                   <RecommendationDetail label="Stay" value={destination.accommodationSuggestions} />
                   <RecommendationDetail label="Attractions" value={destination.attractionSuggestions} />

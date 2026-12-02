@@ -293,7 +293,7 @@ class TripSyncApplicationTests {
         String recRequestJson = """
                 {"trip_id":"42","group_size":2,"currency":"INR","departure_location":"Not specified",
                 "start_date":"2026-07-01","end_date":"2026-07-03","duration_days":3,"min_budget":1000,
-                "max_budget":3000,"interests":["culture"],"preferred_environments":[],"activities":[],
+                "max_budget":3000,"interests":["culture"],"preferred_environments":[],"member_preferences":[],"activities":[],
                 "accommodation_preference":"hotel","transport_preference":"rail","constraints":[]}
                 """;
         String recResponseJson = """
@@ -322,6 +322,7 @@ class TripSyncApplicationTests {
                 .maxBudget(new BigDecimal("3000"))
                 .interests(List.of("culture"))
                 .preferredEnvironments(List.of())
+                .memberPreferences(List.of())
                 .activities(List.of())
                 .accommodationPreference("hotel")
                 .transportPreference("rail")

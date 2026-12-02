@@ -1,5 +1,6 @@
 package com.tripsync.service;
 
+import com.tripsync.dto.request.AIRecommendationMemberPreference;
 import com.tripsync.dto.request.AIRecommendationRequest;
 import com.tripsync.dto.response.AIRecommendationResponse;
 import com.tripsync.dto.response.DestinationResponse;
@@ -77,7 +78,7 @@ public class RecommendationService {
                         .interestCompatibility(rec.getSuitabilityLabel())
                         .attractionSuggestions(String.join(", ", rec.getMainAttractions()))
                         .foodSuggestions(null)
-                        .recommendationReason(String.join(". ", rec.getReasons()))
+                        .recommendationReason(buildRecommendationReason(rec))
                         .aiConfidenceScore(rec.getSuitabilityScore())
                         .build())
                 .collect(Collectors.toList());
@@ -147,6 +148,9 @@ public class RecommendationService {
                         .distinct()
                         .collect(Collectors.toList()))
                 .preferredEnvironments(List.of())
+                .memberPreferences(preferences.stream()
+                        .map(this::mapMemberPreference)
+                        .collect(Collectors.toList()))
                 .activities(List.of())
                 .accommodationPreference(preferences.stream()
                         .map(TripPreference::getAccommodationPreferences)
@@ -160,6 +164,39 @@ public class RecommendationService {
                         .collect(Collectors.joining(", ")))
                 .constraints(List.of())
                 .build();
+    }
+
+    private AIRecommendationMemberPreference mapMemberPreference(TripPreference preference) {
+        return AIRecommendationMemberPreference.builder()
+                .memberName(preference.getUser().getName())
+                .preferredDestinations(preference.getDestinations().stream()
+                        .map(PreferenceDestination::getDestinationName)
+                        .collect(Collectors.toList()))
+                .travelStyle(preference.getTravelPace())
+                .interests(preference.getInterests().stream()
+                        .map(PreferenceInterest::getInterest)
+                        .collect(Collectors.toList()))
+                .minBudget(preference.getMinBudget())
+                .maxBudget(preference.getMaxBudget())
+                .dateConstraints(preference.getDateRanges().stream()
+                        .map(dateRange -> dateRange.getStartDate() + " to " + dateRange.getEndDate())
+                        .collect(Collectors.toList()))
+                .foodPreferences(preference.getFoodPreferences())
+                .accommodationPreference(preference.getAccommodationPreferences())
+                .transportPreference(preference.getTransportationPreferences())
+                .build();
+    }
+
+    private String buildRecommendationReason(AIRecommendationResponse.DestinationRecommendation recommendation) {
+        List<String> details = new java.util.ArrayList<>();
+        if (recommendation.getReasons() != null) {
+            details.addAll(recommendation.getReasons());
+        }
+        if (recommendation.getPreferenceMatchDetails() != null
+                && !recommendation.getPreferenceMatchDetails().isEmpty()) {
+            details.add("Preference matches: " + String.join("; ", recommendation.getPreferenceMatchDetails()));
+        }
+        return String.join(". ", details);
     }
 
     private BigDecimal sumBudgets(List<TripPreference> preferences, boolean minimum) {

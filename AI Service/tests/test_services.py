@@ -43,7 +43,10 @@ from app.schemas.recommendations import (
     DestinationRecommendationRequest,
     GeminiDestination,
     GeminiDestinationRecommendation,
+    MemberRecommendationPreference,
 )
+from app.prompts.itinerary_prompts import build_itinerary_prompt
+from app.prompts.recommendation_prompts import build_recommendation_prompt
 from app.services.budget_service import BudgetService
 from app.services.conflict_service import ConflictService
 from app.services.itinerary_service import ItineraryService
@@ -164,6 +167,65 @@ def test_recommendation_service_recommend():
     assert rec.name == "Kyoto"
     assert rec.suitability_label == "Highly Suitable"
     assert rec.estimated_per_person_cost == 1000.0  # Recalculated 4000 / 4
+
+
+def test_recommendation_prompt_prioritizes_member_wishlists_and_similar_vibes():
+    request = DestinationRecommendationRequest(
+        trip_id="trip-203",
+        group_size=2,
+        currency="INR",
+        departure_location="Delhi",
+        min_budget=50000,
+        max_budget=90000,
+        member_preferences=[
+            MemberRecommendationPreference(
+                member_name="Avery",
+                preferred_destinations=["Kyoto"],
+                travel_style="RELAXED",
+                interests=["temples", "food"],
+                min_budget=20000,
+                max_budget=40000,
+                date_constraints=["2027-04-01 to 2027-04-07"],
+            ),
+            MemberRecommendationPreference(
+                member_name="Jordan",
+                preferred_destinations=["Osaka"],
+                travel_style="PACKED",
+                interests=["nightlife"],
+                min_budget=30000,
+                max_budget=50000,
+                date_constraints=["2027-04-03 to 2027-04-10"],
+            ),
+        ],
+    )
+
+    prompt = build_recommendation_prompt(request)
+
+    assert "Group Wishlist Matches" in prompt
+    assert "Similar-Vibe Matches" in prompt
+    assert "Avery" in prompt and "Kyoto" in prompt and "RELAXED" in prompt
+    assert "Jordan" in prompt and "Osaka" in prompt and "PACKED" in prompt
+    assert "2027-04-01 to 2027-04-07" in prompt
+
+
+def test_itinerary_prompt_strictly_anchors_all_activity_to_requested_destination():
+    request = ItineraryGenerationRequest(
+        trip_id="trip-204",
+        destination="Kyoto",
+        country="Japan",
+        start_date=date(2027, 4, 1),
+        end_date=date(2027, 4, 2),
+        duration_days=2,
+        num_travelers=2,
+        currency="INR",
+        min_budget=10000,
+        max_budget=20000,
+    )
+
+    prompt = build_itinerary_prompt(request)
+
+    assert "Keep the entire itinerary anchored in Kyoto, Japan" in prompt
+    assert "do not fill any slot with a random or unrelated destination" in prompt
 
 
 def test_itinerary_service_generate():

@@ -26,8 +26,11 @@ export const getItineraries = (tripId: number) =>
 export const getItinerary = (tripId: number, itineraryId: number) =>
   requestData(api.get<ApiResponse<Itinerary>>(`/trips/${tripId}/itineraries/${itineraryId}`));
 
-export const generateItinerary = (tripId: number) =>
-  requestData(api.post<ApiResponse<Itinerary>>(`/trips/${tripId}/itineraries/generate`));
+export const generateItinerary = (tripId: number, destination?: string) =>
+  requestData(api.post<ApiResponse<Itinerary>>(
+    `/trips/${tripId}/itineraries/generate`,
+    destination?.trim() ? { destination: destination.trim() } : undefined
+  ));
 
 export const modifyItinerary = (
   tripId: number,

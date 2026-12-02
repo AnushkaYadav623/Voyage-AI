@@ -69,17 +69,24 @@ public class ItineraryService {
      */
     @Transactional
     public ItineraryResponse generateItinerary(Long tripId) {
+        return generateItinerary(tripId, null);
+    }
+
+    @Transactional
+    public ItineraryResponse generateItinerary(Long tripId, String requestedDestination) {
         tripService.validateMembership(tripId);
         Trip trip = tripService.findTripOrThrow(tripId);
 
-        String destination = resolveDestination(tripId, trip);
+        ResolvedDestination resolvedDestination = resolveDestination(tripId, trip, requestedDestination);
+        String destination = resolvedDestination.name();
         int totalDays = calculateTotalDays(trip);
         if (trip.getStartDate() == null || trip.getEndDate() == null) {
             throw new BadRequestException("Trip start and end dates are required to generate an itinerary");
         }
 
         AIItineraryRequest aiRequest = buildItineraryRequest(
-                trip, destination, trip.getStartDate(), trip.getEndDate(), totalDays);
+                trip, destination, resolvedDestination.country(),
+                trip.getStartDate(), trip.getEndDate(), totalDays);
 
         AIItineraryResponse aiResponse = aiIntegrationService.generateItinerary(aiRequest);
 
@@ -152,7 +159,7 @@ public class ItineraryService {
         AIItineraryModificationRequest aiRequest = AIItineraryModificationRequest.builder()
                 .tripId(String.valueOf(tripId))
                 .destination(destination)
-                .country(resolveCountry(tripId))
+                .country(resolveCountry(tripId, destination))
                 .durationDays(durationDays)
                 .startDate(startDate)
                 .endDate(endDate)
@@ -225,20 +232,57 @@ public class ItineraryService {
 
     // ==================== Helper Methods ====================
 
-    private String resolveDestination(Long tripId, Trip trip) {
+    private ResolvedDestination resolveDestination(Long tripId, Trip trip, String requestedDestination) {
+        if (requestedDestination != null && !requestedDestination.isBlank()) {
+            return parseDestination(requestedDestination);
+        }
         List<Destination> selected = destinationRepository.findByTripIdAndIsSelected(tripId, true);
         if (!selected.isEmpty()) {
-            return selected.get(0).getName();
+            Destination destination = selected.get(0);
+            return new ResolvedDestination(
+                    destination.getName(),
+                    destination.getCountry() == null || destination.getCountry().isBlank()
+                            ? "Not specified" : destination.getCountry());
         }
-        return trip.getName();
+        String tripDestination = extractTripDestination(trip.getDescription());
+        if (tripDestination != null) {
+            return parseDestination(tripDestination);
+        }
+        throw new BadRequestException(
+                "Choose a recommended destination or enter a destination before generating an itinerary");
     }
 
-    private String resolveCountry(Long tripId) {
+    private ResolvedDestination parseDestination(String destination) {
+        String cleaned = destination.trim();
+        int separator = cleaned.lastIndexOf(',');
+        if (separator > 0 && separator < cleaned.length() - 1) {
+            return new ResolvedDestination(
+                    cleaned.substring(0, separator).trim(),
+                    cleaned.substring(separator + 1).trim());
+        }
+        return new ResolvedDestination(cleaned, "Not specified");
+    }
+
+    private String resolveCountry(Long tripId, String destinationName) {
         return destinationRepository.findByTripIdAndIsSelected(tripId, true).stream()
+                .filter(destination -> destination.getName().equalsIgnoreCase(destinationName))
                 .map(Destination::getCountry)
                 .filter(country -> country != null && !country.isBlank())
                 .findFirst()
-                .orElse("Not specified");
+                .orElseGet(() -> parseDestination(destinationName).country());
+    }
+
+    private String extractTripDestination(String description) {
+        if (description == null) {
+            return null;
+        }
+        return description.lines()
+                .map(String::trim)
+                .filter(line -> line.regionMatches(true, 0, "Destination:", 0, "Destination:".length()))
+                .map(line -> line.substring("Destination:".length()).trim())
+                .filter(destination -> !destination.isBlank())
+                .findFirst()
+                .orElse(null);
     }
 
     private int calculateTotalDays(Trip trip) {
@@ -250,7 +294,8 @@ public class ItineraryService {
     }
 
     private AIItineraryRequest buildItineraryRequest(
-            Trip trip, String destination, LocalDate startDate, LocalDate endDate, int durationDays) {
+            Trip trip, String destination, String country,
+            LocalDate startDate, LocalDate endDate, int durationDays) {
         List<TripPreference> preferences = preferenceRepository.findByTripId(trip.getId());
         int groupSize = Math.max(1, tripMemberRepository.findByTripId(trip.getId()).size());
         BigDecimal minBudget = sumBudgets(preferences, true);
@@ -259,7 +304,7 @@ public class ItineraryService {
         return AIItineraryRequest.builder()
                 .tripId(String.valueOf(trip.getId()))
                 .destination(destination)
-                .country(resolveCountry(trip.getId()))
+                .country(country)
                 .startDate(startDate)
                 .endDate(endDate)
                 .durationDays(durationDays)
@@ -293,6 +338,9 @@ public class ItineraryService {
                 .map(preference -> minimum ? preference.getMinBudget() : preference.getMaxBudget())
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private record ResolvedDestination(String name, String country) {
     }
 
     private String joinPreferences(List<TripPreference> preferences, boolean accommodation) {

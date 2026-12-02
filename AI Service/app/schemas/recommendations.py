@@ -8,6 +8,21 @@ from pydantic import BaseModel, Field, model_validator
 # Request Models
 # ============================================================================
 
+class MemberRecommendationPreference(BaseModel):
+    """Individual member criteria retained for personalized group recommendations."""
+
+    member_name: str = Field(..., description="Name of the member whose preferences these are")
+    preferred_destinations: list[str] = Field(default_factory=list)
+    travel_style: str | None = Field(default=None, description="Travel pace or style")
+    interests: list[str] = Field(default_factory=list)
+    min_budget: float | None = Field(default=None, ge=0)
+    max_budget: float | None = Field(default=None, ge=0)
+    date_constraints: list[str] = Field(default_factory=list)
+    food_preferences: str | None = None
+    accommodation_preference: str | None = None
+    transport_preference: str | None = None
+
+
 class DestinationRecommendationRequest(BaseModel):
     """Input payload for generating destination recommendations."""
 
@@ -31,6 +46,9 @@ class DestinationRecommendationRequest(BaseModel):
     )
     preferred_environments: list[str] = Field(
         default_factory=list, description="Desired environments (e.g. coastal, mountainous, urban)"
+    )
+    member_preferences: list[MemberRecommendationPreference] = Field(
+        default_factory=list, description="Individual group member destinations, styles, interests, budgets, and dates"
     )
     activities: list[str] = Field(
         default_factory=list, description="Preferred activities (e.g. hiking, museum tours, scuba diving)"

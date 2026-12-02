@@ -13,6 +13,17 @@ VALID_RECOMMENDATION_PAYLOAD = {
     "max_budget": 3000.0,
     "interests": ["history", "food", "architecture"],
     "preferred_environments": ["city", "coastal"],
+    "member_preferences": [
+        {
+            "member_name": "Avery",
+            "preferred_destinations": ["Kyoto"],
+            "travel_style": "RELAXED",
+            "interests": ["temples", "food"],
+            "min_budget": 800.0,
+            "max_budget": 1600.0,
+            "date_constraints": ["2027-04-01 to 2027-04-07"],
+        }
+    ],
     "activities": ["sightseeing", "dining"],
 }
 
@@ -30,6 +41,9 @@ def test_recommend_success(
     )
     assert response.status_code == 200
     mock_recommendation_service.recommend.assert_called_once()
+    request = mock_recommendation_service.recommend.call_args.kwargs["request"]
+    assert request.member_preferences[0].preferred_destinations == ["Kyoto"]
+    assert request.member_preferences[0].travel_style == "RELAXED"
     data = response.json()
     assert data["trip_id"] == "trip-001"
     assert len(data["recommendations"]) >= 1

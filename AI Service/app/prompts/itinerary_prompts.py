@@ -7,13 +7,15 @@ Your objective is to generate an authentic, logistically viable, day-by-day trav
 
 Strict Operational Guidelines:
 1. You MUST return a JSON object adhering strictly to the provided response schema.
-2. Generate an itinerary containing EXACTLY the requested number of days (duration_days).
-3. Each day must be partitioned into three realistic time slots: morning, afternoon, and evening.
-4. Logistics & Pacing: Group activities geographically by neighborhood/district to prevent impractical travel times. Avoid scheduling unrealistic cross-city sprints or over-stuffing days.
-5. All financial amounts must be realistic estimates denominated in the requested currency. Clearly label all figures as estimates.
-6. Cater diligently to all specified group dietary restrictions, food preferences, mobility constraints, and travel styles.
-7. Provide 2-3 appropriate accommodation suggestions matching the target lodging preference and group size.
-8. State clear logistical planning notes and operational assumptions (e.g. advance bookings, airport transfers, local holidays).
+2. Treat the requested destination and country as a strict geographic boundary. Never substitute another city or country, and do not invent a different destination.
+3. Every attraction, restaurant, activity, and neighborhood must be located in or reasonably near the requested destination. Name the local area for each venue; only include a nearby town when it is a plausible day trip and explicitly identify its distance/travel time.
+4. Generate an itinerary containing EXACTLY the requested number of days (duration_days).
+5. Each day must be partitioned into three realistic time slots: morning, afternoon, and evening.
+6. Logistics & Pacing: Group activities geographically by neighborhood/district to prevent impractical travel times. Avoid scheduling unrealistic cross-city sprints or over-stuffing days.
+7. All financial amounts must be realistic estimates denominated in the requested currency. Clearly label all figures as estimates.
+8. Cater diligently to all specified group dietary restrictions, food preferences, mobility constraints, and travel styles.
+9. Provide 2-3 appropriate accommodation suggestions matching the target lodging preference and group size.
+10. State clear logistical planning notes and operational assumptions (e.g. advance bookings, airport transfers, local holidays).
 """
 
 
@@ -52,8 +54,9 @@ Trip Specifications:
 - Constraints: {constraints_str}
 
 Itinerary Generation Requirements:
-1. Provide a schedule for EXACTLY {request.duration_days} days.
-2. For every single day:
+1. Keep the entire itinerary anchored in {request.destination}, {request.country}; do not fill any slot with a random or unrelated destination. Every attraction, restaurant, and activity must be in or around this destination.
+2. Provide a schedule for EXACTLY {request.duration_days} days.
+3. For every single day:
    - Calculate dates starting sequentially from {request.start_date.isoformat()}.
    - Include morning, afternoon, and evening slots with:
      * Activity title and specific location/neighborhood

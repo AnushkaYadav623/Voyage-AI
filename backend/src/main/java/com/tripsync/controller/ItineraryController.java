@@ -1,9 +1,11 @@
 package com.tripsync.controller;
 
+import com.tripsync.dto.request.ItineraryGenerateRequest;
 import com.tripsync.dto.request.ItineraryModifyRequest;
 import com.tripsync.dto.response.ApiResponse;
 import com.tripsync.dto.response.ItineraryResponse;
 import com.tripsync.service.ItineraryService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -33,8 +35,10 @@ public class ItineraryController {
 
     @PostMapping("/generate")
     public ResponseEntity<ApiResponse<ItineraryResponse>> generateItinerary(
-            @PathVariable Long tripId) {
-        ItineraryResponse itinerary = itineraryService.generateItinerary(tripId);
+            @PathVariable Long tripId,
+            @Valid @RequestBody(required = false) ItineraryGenerateRequest request) {
+        ItineraryResponse itinerary = itineraryService.generateItinerary(
+                tripId, request == null ? null : request.getDestination());
         return new ResponseEntity<>(
                 ApiResponse.success("Itinerary generated successfully", itinerary),
                 HttpStatus.CREATED);

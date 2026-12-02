@@ -55,3 +55,33 @@
   border-color: #dce8df;
   box-shadow: 0 13px 34px #193b3510;
 }
+
+.conflicts-forward-section {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+  scroll-margin-top: 6rem;
+}
+
+.conflicts-forward-link {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 12px;
+  background: white;
+  padding: 0 18px;
+  color: #174d42;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 5px 15px #10372f24;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.conflicts-forward-link:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 22px #10372f35;
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -15,7 +15,12 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/useAuth";
 import { getApiErrorMessage } from "../services/api";
-import { getNotifications, getUnreadNotificationCount } from "../services/collaborationService";
+import {
+  getNotifications,
+  getUnreadNotificationCount,
+  markNotificationRead,
+} from "../services/collaborationService";
+import { getNotificationNavigationPath } from "../utils/notificationNavigation";
 import type { TripNotification, User } from "../types";
 
 export default function Navbar() {
@@ -29,6 +34,7 @@ export default function Navbar() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<TripNotification[]>([]);
   const [notificationError, setNotificationError] = useState("");
+  const [markingNotificationId, setMarkingNotificationId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -99,6 +105,35 @@ export default function Navbar() {
     navigate("/login");
   };
 
+  const openNotification = async (notification: TripNotification) => {
+    if (markingNotificationId === notification.id) return;
+    setNotificationError("");
+    setMarkingNotificationId(notification.id);
+    try {
+      if (!notification.isRead) {
+        await markNotificationRead(notification.id);
+        setNotifications((current) => current.filter((item) => item.id !== notification.id));
+        setUnreadCount((current) => Math.max(0, current - 1));
+      }
+      closeMenus();
+      navigate(getNotificationNavigationPath(notification) ?? "/notifications");
+    } catch (requestError: unknown) {
+      setNotificationError(getApiErrorMessage(requestError));
+    } finally {
+      setMarkingNotificationId(null);
+    }
+  };
+
+  const handleNotificationKeyDown = (
+    event: ReactKeyboardEvent<HTMLDivElement>,
+    notification: TripNotification,
+  ) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      void openNotification(notification);
+    }
+  };
+
   return (
     <nav ref={navRef} className="site-navbar">
       <div className="navbar-inner mx-auto flex max-w-7xl items-center justify-between px-5 py-3 md:px-8">
@@ -166,7 +201,16 @@ export default function Navbar() {
                     ) : (
                       <ul className="max-h-80 divide-y divide-[#edf0eb] overflow-y-auto">
                         {notifications.slice(0, 5).map((notification) => (
-                          <li key={notification.id} className="flex gap-3 px-4 py-3">
+                          <li key={notification.id}>
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              aria-label={`Open notification: ${notification.message}`}
+                              aria-busy={markingNotificationId === notification.id}
+                              onClick={() => void openNotification(notification)}
+                              onKeyDown={(event) => handleNotificationKeyDown(event, notification)}
+                              className="flex cursor-pointer gap-3 px-4 py-3 transition hover:bg-[#f5faf6] active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#75a995]"
+                            >
                             <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#edf5ef] text-[#174d42]">
                               {notification.notificationType.includes("POLL") ? <Vote size={15} /> :
                                 notification.notificationType.includes("EXPENSE") ? <Receipt size={15} /> : <Bell size={15} />}
@@ -176,6 +220,7 @@ export default function Navbar() {
                                 {formatNotificationType(notification.notificationType)}
                               </p>
                               <p className="mt-0.5 text-sm leading-5 text-[#3d5148]">{notification.message}</p>
+                            </div>
                             </div>
                           </li>
                         ))}

@@ -249,6 +249,7 @@ def test_recommendation_contract(client: TestClient, auth_headers: dict[str, str
         "max_budget": 3000,
         "interests": ["culture"],
         "preferred_environments": [],
+        "member_preferences": [],
         "activities": [],
         "accommodation_preference": "hotel",
         "transport_preference": "rail",

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, Lightbulb, Sparkles, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Lightbulb, Sparkles, Users } from "lucide-react";
 import { getApiErrorMessage } from "../services/api";
 import { analyzeConflicts } from "../services/aiService";
 import type { ConflictAnalysis } from "../types";
@@ -45,7 +45,7 @@ export default function Conflicts() {
                 </article>;
               })}
             </section>}
-            {analysis.suggestedCompromises.length > 0 && <section className="mt-8 rounded-2xl bg-[#174d42] p-6 text-white md:p-8"><div className="flex items-start gap-4"><Users size={25} className="mt-1 shrink-0" /><div><h2 className="text-xl font-bold">Move forward together</h2><p className="mt-2 text-sm text-white/75">Discuss these AI suggestions with your group, then continue planning.</p><Link to={`/itinerary/${tripId}`} className="mt-5 inline-block rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#174d42]">Continue to Itinerary</Link></div></div></section>}
+            {analysis.suggestedCompromises.length > 0 && <section className="conflicts-forward-section mt-8 rounded-2xl bg-[#174d42] p-6 text-white md:p-8"><div className="flex items-start gap-4"><Users size={25} className="mt-1 shrink-0" /><div><h2 className="text-xl font-bold">Move forward together</h2><p className="mt-2 text-sm text-white/75">Discuss these AI suggestions with your group, then continue planning.</p><Link to={`/itinerary/${tripId}`} className="conflicts-forward-link mt-5"><span>Continue to Itinerary</span><ArrowRight size={17} /></Link></div></div></section>}
           </>
         )}
       </main>
