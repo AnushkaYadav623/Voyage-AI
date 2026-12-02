@@ -19,6 +19,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.RestTemplate;
 
@@ -247,7 +248,7 @@ class TripSyncApplicationTests {
         server.expect(requestTo("http://ai-service.test/ai/resolve-conflicts"))
                 .andExpect(method(org.springframework.http.HttpMethod.POST))
                 .andExpect(header("X-Internal-API-Key", "contract-test-key"))
-                .andExpect(content().json(expectedRequest, false))
+                .andExpect(content().json(expectedRequest, JsonCompareMode.LENIENT))
                 .andRespond(withSuccess(aiResponse, MediaType.APPLICATION_JSON));
 
         MvcResult analysisResult = mockMvc.perform(post("/api/trips/{tripId}/conflicts/analyze", tripId)
@@ -306,7 +307,7 @@ class TripSyncApplicationTests {
         server.expect(requestTo("http://ai-service.test/ai/recommend-destinations"))
                 .andExpect(method(org.springframework.http.HttpMethod.POST))
                 .andExpect(header("X-Internal-API-Key", "contract-test-key"))
-                .andExpect(content().json(recRequestJson, true))
+                .andExpect(content().json(recRequestJson, JsonCompareMode.STRICT))
                 .andRespond(withSuccess(recResponseJson, MediaType.APPLICATION_JSON));
 
         AIRecommendationRequest recommendationRequest = AIRecommendationRequest.builder()
@@ -356,7 +357,7 @@ class TripSyncApplicationTests {
         server.expect(requestTo("http://ai-service.test/ai/generate-itinerary"))
                 .andExpect(method(org.springframework.http.HttpMethod.POST))
                 .andExpect(header("X-Internal-API-Key", "contract-test-key"))
-                .andExpect(content().json(itineraryRequestJson, true))
+                .andExpect(content().json(itineraryRequestJson, JsonCompareMode.STRICT))
                 .andRespond(withSuccess(itineraryResponseJson, MediaType.APPLICATION_JSON));
 
         AIItineraryRequest itineraryRequest = AIItineraryRequest.builder()
@@ -399,7 +400,7 @@ class TripSyncApplicationTests {
         server.expect(requestTo("http://ai-service.test/ai/resolve-conflicts"))
                 .andExpect(method(org.springframework.http.HttpMethod.POST))
                 .andExpect(header("X-Internal-API-Key", "contract-test-key"))
-                .andExpect(content().json(conflictRequestJson, true))
+                .andExpect(content().json(conflictRequestJson, JsonCompareMode.STRICT))
                 .andRespond(withSuccess(conflictResponseJson, MediaType.APPLICATION_JSON));
 
         AIConflictRequest conflictRequest = AIConflictRequest.builder()
@@ -462,7 +463,7 @@ class TripSyncApplicationTests {
         server.expect(requestTo("http://ai-service.test/ai/modify-itinerary"))
                 .andExpect(method(org.springframework.http.HttpMethod.POST))
                 .andExpect(header("X-Internal-API-Key", "contract-test-key"))
-                .andExpect(content().json(modificationRequestJson, true))
+                .andExpect(content().json(modificationRequestJson, JsonCompareMode.STRICT))
                 .andRespond(withSuccess(modificationResponseJson, MediaType.APPLICATION_JSON));
 
         AIItineraryResponse.ItineraryDay currentDay = AIItineraryResponse.ItineraryDay.builder()
@@ -494,7 +495,7 @@ class TripSyncApplicationTests {
         server.expect(requestTo("http://ai-service.test/ai/generate-itinerary"))
                 .andExpect(method(org.springframework.http.HttpMethod.POST))
                 .andExpect(header("X-Internal-API-Key", "contract-test-key"))
-                .andExpect(content().json(itineraryRequestJson, true))
+                .andExpect(content().json(itineraryRequestJson, JsonCompareMode.STRICT))
                 .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .body("{\"detail\":\"AI unavailable\"}"));

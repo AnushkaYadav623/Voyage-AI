@@ -37,20 +37,17 @@ public class RecommendationService {
     private final TripPreferenceRepository preferenceRepository;
     private final AIIntegrationService aiIntegrationService;
     private final TripService tripService;
-    private final UserService userService;
 
     public RecommendationService(DestinationRepository destinationRepository,
                                   TripMemberRepository tripMemberRepository,
                                   TripPreferenceRepository preferenceRepository,
                                   AIIntegrationService aiIntegrationService,
-                                  TripService tripService,
-                                  UserService userService) {
+                                  TripService tripService) {
         this.destinationRepository = destinationRepository;
         this.tripMemberRepository = tripMemberRepository;
         this.preferenceRepository = preferenceRepository;
         this.aiIntegrationService = aiIntegrationService;
         this.tripService = tripService;
-        this.userService = userService;
     }
 
     /**
