@@ -12,33 +12,52 @@ import {
 } from "lucide-react";
 
 import Button from "../components/Button";
+import api from "../services/api";
 
 export default function JoinTrip() {
   const navigate = useNavigate();
   const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
     setError("");
 
     const code = inviteCode.trim().toUpperCase();
 
-    const savedTrips = JSON.parse(
-      localStorage.getItem("voyageTrips") || "[]"
-    );
-
-    const matchedTrip = savedTrips.find(
-      (trip: { inviteCode: string }) =>
-        trip.inviteCode.toUpperCase() === code
-    );
-
-    if (!matchedTrip) {
-      setError("Invalid invitation code. Please check and try again.");
+    if (!code) {
+      setError("Please enter an invitation code.");
       return;
     }
 
-    navigate(`/trips/${matchedTrip.id}`);
+    setLoading(true);
+
+    try {
+      const response = await api.post("/trips/join", {
+        invitationCode: code,
+      });
+
+      const joinedTrip = response.data.data;
+
+      navigate(`/trips/${joinedTrip.id}`);
+    } catch (err: unknown) {
+      const message = (
+        err as {
+          response?: {
+            data?: {
+              message?: string;
+            };
+          };
+        }
+      ).response?.data?.message;
+
+      setError(message || "Unable to join trip. Please check the invitation code.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -144,7 +163,13 @@ export default function JoinTrip() {
 
                 <div className="mt-6">
                   <Button>
-                    Join Trip <ArrowRight size={17} className="ml-2 inline" />
+                    {loading ? (
+                      "Joining..."
+                    ) : (
+                      <>
+                        Join Trip <ArrowRight size={17} className="ml-2 inline" />
+                      </>
+                    )}
                   </Button>
                 </div>
               </form>
@@ -197,3 +222,5 @@ function Feature({
     </div>
   );
 }
+
+

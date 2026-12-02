@@ -1,4 +1,4 @@
-
+import api from "../services/api";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -50,7 +50,8 @@ export default function CreateTrip() {
     );
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
 
@@ -64,31 +65,57 @@ export default function CreateTrip() {
       return;
     }
 
-    const tripId = Date.now().toString();
+    try {
+      const description = [
+        `Destination: ${form.destination}`,
+        `Group budget: ₹${form.budget}`,
+        `Travelers: ${form.travelers}`,
+        `Interests: ${selectedInterests.join(", ")}`,
+      ].join("\n");
 
-    const tripData = {
-      id: tripId,
-      name: form.tripName,
-      destination: form.destination,
-      startDate: form.startDate,
-      endDate: form.endDate,
-      budget: Number(form.budget),
-      travelers: Number(form.travelers),
-      interests: selectedInterests,
-      inviteCode: `VOYAGE${tripId.slice(-4)}`,
-    };
+      const response = await api.post("/trips", {
+        name: form.tripName,
+        description,
+        startDate: form.startDate,
+        endDate: form.endDate,
+      });
 
-    const savedTrips = JSON.parse(
-      localStorage.getItem("voyageTrips") || "[]"
-    );
+      const createdTrip = response.data.data;
 
-    localStorage.setItem(
-      "voyageTrips",
-      JSON.stringify([...savedTrips, tripData])
-    );
+      // Temporary UI compatibility for the existing Trip Workspace.
+      const tripData = {
+        id: String(createdTrip.id),
+        name: createdTrip.name,
+        destination: form.destination,
+        startDate: form.startDate,
+        endDate: form.endDate,
+        budget: Number(form.budget),
+        travelers: Number(form.travelers),
+        interests: selectedInterests,
+        inviteCode: createdTrip.invitationCode,
+      };
 
-    navigate(`/trips/${tripId}`);
+      const savedTrips = JSON.parse(
+        localStorage.getItem("voyageTrips") || "[]"
+      );
+
+      localStorage.setItem(
+        "voyageTrips",
+        JSON.stringify([...savedTrips, tripData])
+      );
+
+      navigate(`/trips/${createdTrip.id}`);
+    } catch (err: unknown) {
+      const message = (
+        err as {
+          response?: { data?: { message?: string } };
+        }
+      ).response?.data?.message;
+
+      setError(message || "Unable to create trip. Please try again.");
+    }
   };
+
 
   return (
     <div className="min-h-screen bg-[#f6f8f5] px-5 py-8 md:px-10">

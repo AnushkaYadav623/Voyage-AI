@@ -25,18 +25,6 @@ import Expenses from "./pages/Expenses";
 import Notifications from "./pages/Notifications";
 import Profile from "./pages/Profile";
 
-// Temporary pages until their full implementations are added.
-function Placeholder({ title }: { title: string }) {
-  return (
-    <div className="p-10">
-      <h1 className="text-3xl font-bold">{title}</h1>
-      <p className="mt-3 text-gray-500">
-        This feature is under development.
-      </p>
-    </div>
-  );
-}
-
 function ProtectedLayout() {
   const { user } = useAuth();
 

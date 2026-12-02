@@ -4,7 +4,6 @@ import {
   Plus,
   LogIn,
   MapPin,
-  CalendarDays,
   Users,
   Compass,
   ArrowRight,
@@ -20,21 +19,18 @@ import TripCard from "../components/TripCard";
 import Button from "../components/Button";
 import { useAuth } from "../context/AuthContext";
 
-const sampleTrips: Trip[] = [];
-
 export default function Dashboard() {
   const { user } = useAuth();
 
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     const localTrips = JSON.parse(
       localStorage.getItem("voyageTrips") || "[]"
     );
 
-    api.get("/trips/my-trips")
+    api.get("/trips")
       .then((response) => {
         const data = response.data?.data ?? response.data;
         setTrips(Array.isArray(data) ? data : localTrips);
@@ -176,10 +172,6 @@ export default function Dashboard() {
             <div className="mt-6 rounded-2xl bg-white p-10 text-center text-gray-500">
               Loading your trips...
             </div>
-          ) : error ? (
-            <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-              {error}
-            </p>
           ) : trips.length === 0 ? (
             <div className="mt-6 rounded-2xl border border-dashed border-[#cbd9d0] bg-white px-6 py-14 text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e1eee7] text-[#174d42]">

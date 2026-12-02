@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -13,7 +12,6 @@ import {
 
 import { loginUser } from "../services/authService";
 import { useAuth } from "../context/AuthContext";
-import type { User } from "../types";
 
 export default function Login() {
   const navigate = useNavigate();

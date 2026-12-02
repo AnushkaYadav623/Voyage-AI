@@ -15,7 +15,6 @@ import {
   Route,
   Receipt,
   MessageCircleWarning,
-  CheckCircle2,
   Plane,
   UserPlus,
 } from "lucide-react";
