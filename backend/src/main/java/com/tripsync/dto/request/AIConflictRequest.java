@@ -1,39 +1,49 @@
 package com.tripsync.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * DTO sent TO the Python FastAPI AI service for conflict analysis.
- */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class AIConflictRequest {
-
-    private Long tripId;
-    private List<MemberPreferenceSummary> memberPreferences;
+    @JsonProperty("trip_id")
+    private String tripId;
+    @JsonProperty("group_size")
+    private Integer groupSize;
+    private String currency;
+    private List<Conflict> conflicts;
+    @JsonProperty("group_preferences_summary")
+    private String groupPreferencesSummary;
+    private List<String> constraints;
 
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder
-    public static class MemberPreferenceSummary {
-        private Long userId;
-        private String userName;
-        private BigDecimal minBudget;
-        private BigDecimal maxBudget;
-        private List<String> destinations;
-        private List<String> interests;
-        private String foodPreferences;
-        private String accommodationPreferences;
-        private String transportationPreferences;
-        private List<String> availableDateRanges;
+    public static class Conflict {
+        @JsonProperty("conflict_id")
+        private String conflictId;
+        private String category;
+        private String description;
+        private List<Member> members;
+        private String severity;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class Member {
+        @JsonProperty("member_id")
+        private String memberId;
+        private String preference;
+        private String details;
     }
 }

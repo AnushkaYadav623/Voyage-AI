@@ -1,49 +1,44 @@
 package com.tripsync.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
-/**
- * DTO sent TO the Python FastAPI AI service for destination recommendations.
- * Contains aggregated group preference data.
- */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class AIRecommendationRequest {
-
-    private Long tripId;
-    private List<MemberPreference> memberPreferences;
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
-    public static class MemberPreference {
-        private Long userId;
-        private String userName;
-        private BigDecimal minBudget;
-        private BigDecimal maxBudget;
-        private List<String> destinations;
-        private List<String> interests;
-        private String foodPreferences;
-        private String accommodationPreferences;
-        private String transportationPreferences;
-        private List<DateRange> dateRanges;
-    }
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
-    public static class DateRange {
-        private String startDate;
-        private String endDate;
-    }
+    @JsonProperty("trip_id")
+    private String tripId;
+    @JsonProperty("group_size")
+    private Integer groupSize;
+    private String currency;
+    @JsonProperty("departure_location")
+    private String departureLocation;
+    @JsonProperty("start_date")
+    private LocalDate startDate;
+    @JsonProperty("end_date")
+    private LocalDate endDate;
+    @JsonProperty("duration_days")
+    private Integer durationDays;
+    @JsonProperty("min_budget")
+    private BigDecimal minBudget;
+    @JsonProperty("max_budget")
+    private BigDecimal maxBudget;
+    private List<String> interests;
+    @JsonProperty("preferred_environments")
+    private List<String> preferredEnvironments;
+    private List<String> activities;
+    @JsonProperty("accommodation_preference")
+    private String accommodationPreference;
+    @JsonProperty("transport_preference")
+    private String transportPreference;
+    private List<String> constraints;
 }

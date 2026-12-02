@@ -26,5 +26,6 @@ public class ItineraryModifyRequest {
     private String newDestination;
     private List<String> addActivities;
     private List<String> removeActivities;
+    private List<String> lockedActivityIds;
     private String additionalNotes;
 }

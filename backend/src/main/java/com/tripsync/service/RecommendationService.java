@@ -6,12 +6,14 @@ import com.tripsync.dto.response.DestinationResponse;
 import com.tripsync.entity.*;
 import com.tripsync.exception.ResourceNotFoundException;
 import com.tripsync.repository.DestinationRepository;
+import com.tripsync.repository.TripMemberRepository;
 import com.tripsync.repository.TripPreferenceRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -31,17 +33,20 @@ public class RecommendationService {
     private static final Logger logger = LoggerFactory.getLogger(RecommendationService.class);
 
     private final DestinationRepository destinationRepository;
+    private final TripMemberRepository tripMemberRepository;
     private final TripPreferenceRepository preferenceRepository;
     private final AIIntegrationService aiIntegrationService;
     private final TripService tripService;
     private final UserService userService;
 
     public RecommendationService(DestinationRepository destinationRepository,
+                                  TripMemberRepository tripMemberRepository,
                                   TripPreferenceRepository preferenceRepository,
                                   AIIntegrationService aiIntegrationService,
                                   TripService tripService,
                                   UserService userService) {
         this.destinationRepository = destinationRepository;
+        this.tripMemberRepository = tripMemberRepository;
         this.preferenceRepository = preferenceRepository;
         this.aiIntegrationService = aiIntegrationService;
         this.tripService = tripService;
@@ -61,7 +66,7 @@ public class RecommendationService {
             throw new ResourceNotFoundException("Preferences", "tripId", tripId);
         }
 
-        AIRecommendationRequest aiRequest = buildRecommendationRequest(tripId, preferences);
+        AIRecommendationRequest aiRequest = buildRecommendationRequest(trip, preferences);
         AIRecommendationResponse aiResponse = aiIntegrationService.getRecommendations(aiRequest);
 
         List<Destination> destinations = aiResponse.getRecommendations().stream()
@@ -70,15 +75,13 @@ public class RecommendationService {
                         .name(rec.getName())
                         .country(rec.getCountry())
                         .description(rec.getDescription())
-                        .estimatedCostPerPerson(rec.getEstimatedCostPerPerson())
+                        .estimatedCostPerPerson(rec.getEstimatedPerPersonCost())
                         .budgetCompatibility(rec.getBudgetCompatibility())
-                        .interestCompatibility(rec.getInterestCompatibility())
-                        .accommodationSuggestions(rec.getAccommodationSuggestions())
-                        .attractionSuggestions(rec.getAttractionSuggestions())
-                        .foodSuggestions(rec.getFoodSuggestions())
-                        .transportationSuggestions(rec.getTransportationSuggestions())
-                        .recommendationReason(rec.getRecommendationReason())
-                        .aiConfidenceScore(rec.getAiConfidenceScore())
+                        .interestCompatibility(rec.getSuitabilityLabel())
+                        .attractionSuggestions(String.join(", ", rec.getMainAttractions()))
+                        .foodSuggestions(null)
+                        .recommendationReason(String.join(". ", rec.getReasons()))
+                        .aiConfidenceScore(rec.getSuitabilityScore())
                         .build())
                 .collect(Collectors.toList());
 
@@ -124,35 +127,49 @@ public class RecommendationService {
 
     // ==================== Helper Methods ====================
 
-    private AIRecommendationRequest buildRecommendationRequest(Long tripId, List<TripPreference> preferences) {
-        List<AIRecommendationRequest.MemberPreference> memberPrefs = preferences.stream()
-                .map(pref -> AIRecommendationRequest.MemberPreference.builder()
-                        .userId(pref.getUser().getId())
-                        .userName(pref.getUser().getName())
-                        .minBudget(pref.getMinBudget())
-                        .maxBudget(pref.getMaxBudget())
-                        .destinations(pref.getDestinations().stream()
-                                .map(PreferenceDestination::getDestinationName)
-                                .collect(Collectors.toList()))
-                        .interests(pref.getInterests().stream()
-                                .map(PreferenceInterest::getInterest)
-                                .collect(Collectors.toList()))
-                        .foodPreferences(pref.getFoodPreferences())
-                        .accommodationPreferences(pref.getAccommodationPreferences())
-                        .transportationPreferences(pref.getTransportationPreferences())
-                        .dateRanges(pref.getDateRanges().stream()
-                                .map(dr -> AIRecommendationRequest.DateRange.builder()
-                                        .startDate(dr.getStartDate().toString())
-                                        .endDate(dr.getEndDate().toString())
-                                        .build())
-                                .collect(Collectors.toList()))
-                        .build())
-                .collect(Collectors.toList());
-
+    private AIRecommendationRequest buildRecommendationRequest(Trip trip, List<TripPreference> preferences) {
+        Long tripId = trip.getId();
+        BigDecimal minBudget = sumBudgets(preferences, true);
+        BigDecimal maxBudget = sumBudgets(preferences, false);
         return AIRecommendationRequest.builder()
-                .tripId(tripId)
-                .memberPreferences(memberPrefs)
+                .tripId(String.valueOf(tripId))
+                .groupSize(Math.max(1, tripMemberRepository.findByTripId(tripId).size()))
+                .currency("INR")
+                .departureLocation("Not specified")
+                .startDate(trip.getStartDate())
+                .endDate(trip.getEndDate())
+                .durationDays(trip.getStartDate() != null && trip.getEndDate() != null
+                        ? Math.toIntExact(java.time.temporal.ChronoUnit.DAYS.between(
+                                trip.getStartDate(), trip.getEndDate()) + 1)
+                        : null)
+                .minBudget(minBudget)
+                .maxBudget(maxBudget.max(minBudget))
+                .interests(preferences.stream()
+                        .flatMap(pref -> pref.getInterests().stream())
+                        .map(PreferenceInterest::getInterest)
+                        .distinct()
+                        .collect(Collectors.toList()))
+                .preferredEnvironments(List.of())
+                .activities(List.of())
+                .accommodationPreference(preferences.stream()
+                        .map(TripPreference::getAccommodationPreferences)
+                        .filter(value -> value != null && !value.isBlank())
+                        .distinct()
+                        .collect(Collectors.joining(", ")))
+                .transportPreference(preferences.stream()
+                        .map(TripPreference::getTransportationPreferences)
+                        .filter(value -> value != null && !value.isBlank())
+                        .distinct()
+                        .collect(Collectors.joining(", ")))
+                .constraints(List.of())
                 .build();
+    }
+
+    private BigDecimal sumBudgets(List<TripPreference> preferences, boolean minimum) {
+        return preferences.stream()
+                .map(preference -> minimum ? preference.getMinBudget() : preference.getMaxBudget())
+                .filter(value -> value != null)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private DestinationResponse mapToResponse(Destination dest) {

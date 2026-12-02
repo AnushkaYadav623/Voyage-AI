@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-pytestmark = pytest.mark.skipif(
+LIVE_GEMINI_SKIP = pytest.mark.skipif(
     not os.environ.get("GEMINI_API_KEY")
     or os.environ.get("GEMINI_API_KEY") == "test-key-not-real",
     reason="GEMINI_API_KEY not configured for live integration tests",
@@ -26,6 +26,7 @@ def live_client() -> TestClient:
     return TestClient(app)
 
 
+@LIVE_GEMINI_SKIP
 def test_live_analyze_preferences(live_client: TestClient) -> None:
     """Live smoke test for /ai/analyze-preferences with Gemini."""
     payload = {
@@ -62,6 +63,7 @@ def test_live_analyze_preferences(live_client: TestClient) -> None:
     assert "feasibility" in data
 
 
+@LIVE_GEMINI_SKIP
 def test_live_recommend_destinations(live_client: TestClient) -> None:
     """Live smoke test for /ai/recommend-destinations with Gemini."""
     payload = {
@@ -86,6 +88,7 @@ def test_live_recommend_destinations(live_client: TestClient) -> None:
     assert len(data["recommendations"]) >= 1
 
 
+@LIVE_GEMINI_SKIP
 def test_live_generate_itinerary(live_client: TestClient) -> None:
     """Live smoke test for /ai/generate-itinerary with Gemini."""
     payload = {
@@ -114,6 +117,7 @@ def test_live_generate_itinerary(live_client: TestClient) -> None:
     assert "budget_summary" in data
 
 
+@LIVE_GEMINI_SKIP
 def test_live_resolve_conflicts(live_client: TestClient) -> None:
     """Live smoke test for /ai/resolve-conflicts with Gemini."""
     payload = {
@@ -145,6 +149,7 @@ def test_live_resolve_conflicts(live_client: TestClient) -> None:
     assert "disclaimer" in data
 
 
+@LIVE_GEMINI_SKIP
 def test_live_optimize_budget(live_client: TestClient) -> None:
     """Live smoke test for /ai/optimize-budget with Gemini."""
     payload = {
@@ -175,6 +180,7 @@ def test_live_optimize_budget(live_client: TestClient) -> None:
     assert "optimization" in data
 
 
+@LIVE_GEMINI_SKIP
 def test_live_modify_itinerary(live_client: TestClient) -> None:
     """Live smoke test for /ai/modify-itinerary with Gemini."""
     payload = {
@@ -228,3 +234,201 @@ def test_live_modify_itinerary(live_client: TestClient) -> None:
     assert data["trip_id"] == "live-trip-006"
     assert "modified_itinerary" in data
     assert "changes_made" in data
+
+
+def test_recommendation_contract(client: TestClient, auth_headers: dict[str, str], mock_recommendation_service) -> None:
+    payload = {
+        "trip_id": "42",
+        "group_size": 2,
+        "currency": "INR",
+        "departure_location": "Not specified",
+        "start_date": "2026-07-01",
+        "end_date": "2026-07-03",
+        "duration_days": 3,
+        "min_budget": 1000,
+        "max_budget": 3000,
+        "interests": ["culture"],
+        "preferred_environments": [],
+        "activities": [],
+        "accommodation_preference": "hotel",
+        "transport_preference": "rail",
+        "constraints": [],
+    }
+
+    response = client.post("/ai/recommend-destinations", headers=auth_headers, json=payload)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert set(data) == {
+        "request_id", "trip_id", "recommendations", "group_size", "currency", "disclaimer", "generated_at"
+    }
+    assert set(data["recommendations"][0]) == {
+        "name", "country", "description", "suitability_score", "suitability_label",
+        "estimated_total_cost", "estimated_per_person_cost", "budget_compatibility",
+        "preference_match_details", "main_attractions", "advantages", "disadvantages", "reasons", "assumptions",
+    }
+    request = mock_recommendation_service.recommend.call_args.kwargs["request"]
+    assert request.model_dump(mode="json") == payload
+
+
+def test_itinerary_contract(client: TestClient, auth_headers: dict[str, str], mock_itinerary_service) -> None:
+    payload = {
+        "trip_id": "42",
+        "destination": "Kyoto",
+        "country": "Japan",
+        "start_date": "2026-07-01",
+        "end_date": "2026-07-02",
+        "duration_days": 2,
+        "num_travelers": 2,
+        "currency": "INR",
+        "min_budget": 1000,
+        "max_budget": 3000,
+        "interests": ["culture"],
+        "activities": [],
+        "food_preferences": [],
+        "dietary_restrictions": [],
+        "accommodation_preference": None,
+        "transport_preference": None,
+        "constraints": [],
+    }
+
+    response = client.post("/ai/generate-itinerary", headers=auth_headers, json=payload)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert set(data) == {
+        "request_id", "trip_id", "destination", "country", "duration_days", "days",
+        "accommodation_suggestions", "budget_summary", "planning_notes", "assumptions",
+        "disclaimer", "generated_at",
+    }
+    assert set(data["days"][0]) == {
+        "day_number", "date", "morning", "afternoon", "evening", "daily_estimated_cost", "notes"
+    }
+    assert set(data["days"][0]["morning"]) == {
+        "activity", "location", "description", "estimated_duration_hours", "estimated_cost",
+        "transport_suggestion", "meal_suggestion", "leisure_suggestion",
+    }
+    request = mock_itinerary_service.generate.call_args.kwargs["request"]
+    assert request.model_dump(mode="json") == payload
+
+
+def test_conflict_contract(client: TestClient, auth_headers: dict[str, str], mock_conflict_service) -> None:
+    payload = {
+        "trip_id": "42",
+        "group_size": 2,
+        "currency": "INR",
+        "conflicts": [
+            {
+                "conflict_id": "budget-42",
+                "category": "budget",
+                "description": "Member budget ranges do not overlap.",
+                "members": [
+                    {"member_id": "1", "preference": "Budget range: 100 to 200 INR", "details": "A"},
+                    {"member_id": "2", "preference": "Budget range: 500 to 700 INR", "details": "B"},
+                ],
+                "severity": "high",
+            }
+        ],
+        "group_preferences_summary": "2 trip members submitted preferences.",
+        "constraints": [],
+    }
+
+    response = client.post("/ai/resolve-conflicts", headers=auth_headers, json=payload)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert set(data) == {
+        "request_id", "trip_id", "resolutions", "general_recommendations", "disclaimer", "generated_at"
+    }
+    assert set(data["resolutions"][0]) == {
+        "conflict_id", "category", "analysis", "underlying_reason", "alternatives",
+        "suggested_fair_solution", "reasoning",
+    }
+    request = mock_conflict_service.resolve.call_args.kwargs["request"]
+    assert request.model_dump(mode="json") == payload
+
+
+def test_modification_contract(
+    client: TestClient, auth_headers: dict[str, str], mock_modification_service
+) -> None:
+    payload = {
+        "trip_id": "42",
+        "destination": "Kyoto",
+        "country": "Japan",
+        "duration_days": 1,
+        "start_date": "2026-07-01",
+        "end_date": "2026-07-01",
+        "num_travelers": 2,
+        "currency": "INR",
+        "current_itinerary": [
+            {
+                "day_number": 1,
+                "date": "2026-07-01",
+                "morning": {
+                    "activity": "Temple visit",
+                    "location": "Kyoto",
+                    "description": "Visit a temple",
+                    "estimated_duration_hours": 2,
+                    "estimated_cost": 100,
+                    "transport_suggestion": None,
+                    "meal_suggestion": None,
+                    "leisure_suggestion": None,
+                },
+                "afternoon": {
+                    "activity": "Market",
+                    "location": "Kyoto",
+                    "description": "Explore a market",
+                    "estimated_duration_hours": 2,
+                    "estimated_cost": 50,
+                    "transport_suggestion": None,
+                    "meal_suggestion": None,
+                    "leisure_suggestion": None,
+                },
+                "evening": {
+                    "activity": "Dinner",
+                    "location": "Kyoto",
+                    "description": "Local dinner",
+                    "estimated_duration_hours": 2,
+                    "estimated_cost": 80,
+                    "transport_suggestion": None,
+                    "meal_suggestion": None,
+                    "leisure_suggestion": None,
+                },
+                "daily_estimated_cost": 230,
+                "notes": None,
+            }
+        ],
+        "locked_activity_ids": [],
+        "modification_type": "replace_activity",
+        "modification_details": "Replace the afternoon activity.",
+        "budget_min": 200,
+        "budget_max": 500,
+        "preferences": [],
+    }
+
+    response = client.post("/ai/modify-itinerary", headers=auth_headers, json=payload)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert set(data) == {
+        "request_id", "trip_id", "modified_itinerary", "changes_made", "budget_summary",
+        "new_conflicts", "preserved_locked_activities", "disclaimer", "assumptions", "generated_at",
+    }
+    request = mock_modification_service.modify.call_args.kwargs["request"]
+    assert request.model_dump(mode="json") == payload
+
+
+def test_contract_rejects_invalid_internal_api_key(client: TestClient) -> None:
+    response = client.post(
+        "/ai/recommend-destinations",
+        headers={"X-Internal-API-Key": "invalid-contract-test-key"},
+        json={
+            "trip_id": "42",
+            "departure_location": "Not specified",
+            "min_budget": 0,
+            "max_budget": 0,
+        },
+    )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "FORBIDDEN"

@@ -1,23 +1,29 @@
 package com.tripsync.service;
 
 import com.tripsync.dto.request.AIItineraryRequest;
+import com.tripsync.dto.request.AIItineraryModificationRequest;
 import com.tripsync.dto.request.ItineraryModifyRequest;
 import com.tripsync.dto.response.AIItineraryResponse;
+import com.tripsync.dto.response.AIItineraryModificationResponse;
 import com.tripsync.dto.response.ItineraryResponse;
 import com.tripsync.entity.*;
+import com.tripsync.exception.BadRequestException;
 import com.tripsync.exception.ResourceNotFoundException;
 import com.tripsync.repository.DestinationRepository;
 import com.tripsync.repository.ItineraryRepository;
+import com.tripsync.repository.TripMemberRepository;
+import com.tripsync.repository.TripPreferenceRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,15 +45,21 @@ public class ItineraryService {
 
     private final ItineraryRepository itineraryRepository;
     private final DestinationRepository destinationRepository;
+    private final TripMemberRepository tripMemberRepository;
+    private final TripPreferenceRepository preferenceRepository;
     private final AIIntegrationService aiIntegrationService;
     private final TripService tripService;
 
     public ItineraryService(ItineraryRepository itineraryRepository,
                             DestinationRepository destinationRepository,
+                            TripMemberRepository tripMemberRepository,
+                            TripPreferenceRepository preferenceRepository,
                             AIIntegrationService aiIntegrationService,
                             TripService tripService) {
         this.itineraryRepository = itineraryRepository;
         this.destinationRepository = destinationRepository;
+        this.tripMemberRepository = tripMemberRepository;
+        this.preferenceRepository = preferenceRepository;
         this.aiIntegrationService = aiIntegrationService;
         this.tripService = tripService;
     }
@@ -62,14 +74,12 @@ public class ItineraryService {
 
         String destination = resolveDestination(tripId, trip);
         int totalDays = calculateTotalDays(trip);
+        if (trip.getStartDate() == null || trip.getEndDate() == null) {
+            throw new BadRequestException("Trip start and end dates are required to generate an itinerary");
+        }
 
-        AIItineraryRequest aiRequest = AIItineraryRequest.builder()
-                .tripId(tripId)
-                .destination(destination)
-                .startDate(trip.getStartDate() != null ? trip.getStartDate().toString() : null)
-                .endDate(trip.getEndDate() != null ? trip.getEndDate().toString() : null)
-                .totalDays(totalDays)
-                .build();
+        AIItineraryRequest aiRequest = buildItineraryRequest(
+                trip, destination, trip.getStartDate(), trip.getEndDate(), totalDays);
 
         AIItineraryResponse aiResponse = aiIntegrationService.generateItinerary(aiRequest);
 
@@ -115,25 +125,60 @@ public class ItineraryService {
         Itinerary existing = itineraryRepository.findById(itineraryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Itinerary", "id", itineraryId));
 
-        // Archive the old version
+        int groupSize = Math.max(1, tripMemberRepository.findByTripId(tripId).size());
+        int durationDays = request.getNewTotalDays() != null
+                ? request.getNewTotalDays()
+                : existing.getTotalDays() != null ? existing.getTotalDays() : calculateTotalDays(trip);
+        LocalDate startDate = request.getNewStartDate() != null && !request.getNewStartDate().isBlank()
+                ? parseRequestedDate(request.getNewStartDate(), "newStartDate")
+                : existing.getActivities().stream()
+                        .map(ItineraryActivity::getActivityDate)
+                        .filter(Objects::nonNull)
+                        .min(LocalDate::compareTo)
+                        .orElse(trip.getStartDate());
+        if (startDate == null) {
+            throw new BadRequestException("A start date is required to modify an itinerary");
+        }
+        LocalDate endDate = request.getNewEndDate() != null && !request.getNewEndDate().isBlank()
+                ? parseRequestedDate(request.getNewEndDate(), "newEndDate")
+                : startDate.plusDays(durationDays - 1L);
+        if (startDate.isAfter(endDate)) {
+            throw new BadRequestException("The itinerary start date must not be after its end date");
+        }
+
+        String destination = request.getNewDestination() != null && !request.getNewDestination().isBlank()
+                ? request.getNewDestination()
+                : existing.getDestinationName();
+        AIItineraryModificationRequest aiRequest = AIItineraryModificationRequest.builder()
+                .tripId(String.valueOf(tripId))
+                .destination(destination)
+                .country(resolveCountry(tripId))
+                .durationDays(durationDays)
+                .startDate(startDate)
+                .endDate(endDate)
+                .numTravelers(groupSize)
+                .currency("INR")
+                .currentItinerary(toAIItineraryDays(existing, destination, durationDays, startDate))
+                .lockedActivityIds(request.getLockedActivityIds() == null
+                        ? List.of() : request.getLockedActivityIds())
+                .modificationType(resolveModificationType(request))
+                .modificationDetails(buildModificationDetails(request))
+                .budgetMin(request.getNewBudgetPerPerson() == null
+                        ? null : request.getNewBudgetPerPerson().multiply(BigDecimal.valueOf(groupSize)))
+                .budgetMax(request.getNewBudgetPerPerson() == null
+                        ? null : request.getNewBudgetPerPerson().multiply(BigDecimal.valueOf(groupSize)))
+                .preferences(buildModificationPreferences(tripId))
+                .build();
+
+        AIItineraryModificationResponse aiResponse = aiIntegrationService.modifyItinerary(aiRequest);
+
+        // Archive the old version only after AI has returned successfully.
         existing.setStatus(Itinerary.ItineraryStatus.ARCHIVED);
         itineraryRepository.save(existing);
 
-        AIItineraryRequest baseRequest = AIItineraryRequest.builder()
-                .tripId(tripId)
-                .destination(request.getNewDestination() != null ? request.getNewDestination() : existing.getDestinationName())
-                .startDate(request.getNewStartDate() != null ? request.getNewStartDate() :
-                        (trip.getStartDate() != null ? trip.getStartDate().toString() : null))
-                .endDate(request.getNewEndDate() != null ? request.getNewEndDate() :
-                        (trip.getEndDate() != null ? trip.getEndDate().toString() : null))
-                .totalDays(request.getNewTotalDays() != null ? request.getNewTotalDays() : existing.getTotalDays())
-                .budgetPerPerson(request.getNewBudgetPerPerson())
-                .build();
-
-        AIItineraryResponse aiResponse = aiIntegrationService.modifyItinerary(baseRequest, request);
-
         int nextVersion = itineraryRepository.countByTripId(tripId) + 1;
-        Itinerary modified = buildItineraryFromAIResponse(trip, aiResponse, nextVersion);
+        Itinerary modified = buildItineraryFromModificationResponse(
+                trip, destination, durationDays, aiResponse, nextVersion);
         modified.setStatus(Itinerary.ItineraryStatus.MODIFIED);
         modified.setModificationNotes("Modified from v" + existing.getVersion() + ": " +
                 (request.getModificationType() != null ? request.getModificationType() : "General modification"));
@@ -188,6 +233,14 @@ public class ItineraryService {
         return trip.getName();
     }
 
+    private String resolveCountry(Long tripId) {
+        return destinationRepository.findByTripIdAndIsSelected(tripId, true).stream()
+                .map(Destination::getCountry)
+                .filter(country -> country != null && !country.isBlank())
+                .findFirst()
+                .orElse("Not specified");
+    }
+
     private int calculateTotalDays(Trip trip) {
         if (trip.getStartDate() != null && trip.getEndDate() != null) {
             long days = ChronoUnit.DAYS.between(trip.getStartDate(), trip.getEndDate()) + 1;
@@ -196,60 +249,261 @@ public class ItineraryService {
         return 3;
     }
 
+    private AIItineraryRequest buildItineraryRequest(
+            Trip trip, String destination, LocalDate startDate, LocalDate endDate, int durationDays) {
+        List<TripPreference> preferences = preferenceRepository.findByTripId(trip.getId());
+        int groupSize = Math.max(1, tripMemberRepository.findByTripId(trip.getId()).size());
+        BigDecimal minBudget = sumBudgets(preferences, true);
+        BigDecimal maxBudget = sumBudgets(preferences, false).max(minBudget);
+
+        return AIItineraryRequest.builder()
+                .tripId(String.valueOf(trip.getId()))
+                .destination(destination)
+                .country(resolveCountry(trip.getId()))
+                .startDate(startDate)
+                .endDate(endDate)
+                .durationDays(durationDays)
+                .numTravelers(groupSize)
+                .currency("INR")
+                .minBudget(minBudget)
+                .maxBudget(maxBudget)
+                .interests(preferences.stream()
+                        .flatMap(preference -> preference.getInterests().stream())
+                        .map(PreferenceInterest::getInterest)
+                        .distinct()
+                        .collect(Collectors.toList()))
+                .activities(List.of())
+                .foodPreferences(preferences.stream()
+                        .map(TripPreference::getFoodPreferences)
+                        .filter(value -> value != null && !value.isBlank())
+                        .flatMap(value -> java.util.Arrays.stream(value.split("[,;]")))
+                        .map(String::trim)
+                        .filter(value -> !value.isEmpty())
+                        .distinct()
+                        .collect(Collectors.toList()))
+                .dietaryRestrictions(List.of())
+                .accommodationPreference(joinPreferences(preferences, true))
+                .transportPreference(joinPreferences(preferences, false))
+                .constraints(List.of())
+                .build();
+    }
+
+    private BigDecimal sumBudgets(List<TripPreference> preferences, boolean minimum) {
+        return preferences.stream()
+                .map(preference -> minimum ? preference.getMinBudget() : preference.getMaxBudget())
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private String joinPreferences(List<TripPreference> preferences, boolean accommodation) {
+        return preferences.stream()
+                .map(preference -> accommodation
+                        ? preference.getAccommodationPreferences()
+                        : preference.getTransportationPreferences())
+                .filter(value -> value != null && !value.isBlank())
+                .distinct()
+                .collect(Collectors.joining(", "));
+    }
+
+    private String resolveModificationType(ItineraryModifyRequest request) {
+        String provided = request.getModificationType();
+        if (provided != null && !provided.isBlank()) {
+            String normalized = provided.trim().toLowerCase().replace(' ', '_').replace('-', '_');
+            return switch (normalized) {
+                case "budget", "budget_adjustment" -> "budget_change";
+                case "date", "dates" -> "date_change";
+                case "duration" -> "duration_change";
+                case "destination" -> "destination_change";
+                case "accommodation" -> "change_accommodation";
+                case "transport" -> "change_transport";
+                case "activity" -> request.getAddActivities() != null && !request.getAddActivities().isEmpty()
+                        ? "add_activity" : "replace_activity";
+                case "budget_change", "date_change", "add_activity", "remove_activity",
+                        "change_accommodation", "change_transport", "replace_activity",
+                        "destination_change", "duration_change" -> normalized;
+                default -> throw new BadRequestException("Unsupported itinerary modification type: " + provided);
+            };
+        }
+        if (request.getNewBudgetPerPerson() != null) return "budget_change";
+        if (request.getNewStartDate() != null || request.getNewEndDate() != null) return "date_change";
+        if (request.getNewTotalDays() != null) return "duration_change";
+        if (request.getNewDestination() != null) return "destination_change";
+        if (request.getAddActivities() != null && !request.getAddActivities().isEmpty()) return "add_activity";
+        if (request.getRemoveActivities() != null && !request.getRemoveActivities().isEmpty()) return "remove_activity";
+        return "replace_activity";
+    }
+
+    private String buildModificationDetails(ItineraryModifyRequest request) {
+        List<String> details = new ArrayList<>();
+        if (request.getNewBudgetPerPerson() != null) {
+            details.add("Set the budget to " + request.getNewBudgetPerPerson() + " per person.");
+        }
+        if (request.getNewStartDate() != null) details.add("New start date: " + request.getNewStartDate() + ".");
+        if (request.getNewEndDate() != null) details.add("New end date: " + request.getNewEndDate() + ".");
+        if (request.getNewTotalDays() != null) details.add("New duration: " + request.getNewTotalDays() + " days.");
+        if (request.getNewDestination() != null) details.add("New destination: " + request.getNewDestination() + ".");
+        if (request.getAddActivities() != null && !request.getAddActivities().isEmpty()) {
+            details.add("Add activities: " + String.join(", ", request.getAddActivities()) + ".");
+        }
+        if (request.getRemoveActivities() != null && !request.getRemoveActivities().isEmpty()) {
+            details.add("Remove activities: " + String.join(", ", request.getRemoveActivities()) + ".");
+        }
+        if (request.getAdditionalNotes() != null && !request.getAdditionalNotes().isBlank()) {
+            details.add(request.getAdditionalNotes().trim());
+        }
+        if (details.isEmpty()) {
+            throw new BadRequestException("At least one itinerary modification detail is required");
+        }
+        return String.join(" ", details);
+    }
+
+    private List<String> buildModificationPreferences(Long tripId) {
+        return preferenceRepository.findByTripId(tripId).stream()
+                .flatMap(preference -> java.util.stream.Stream.concat(
+                        preference.getInterests().stream().map(PreferenceInterest::getInterest),
+                        java.util.stream.Stream.of(
+                                preference.getFoodPreferences(),
+                                preference.getAccommodationPreferences(),
+                                preference.getTransportationPreferences())))
+                .filter(value -> value != null && !value.isBlank())
+                .distinct()
+                .collect(Collectors.toList());
+    }
+
+    private List<AIItineraryResponse.ItineraryDay> toAIItineraryDays(
+            Itinerary itinerary, String destination, int durationDays, LocalDate startDate) {
+        Map<Integer, List<ItineraryActivity>> activitiesByDay = itinerary.getActivities() == null
+                ? Collections.emptyMap()
+                : itinerary.getActivities().stream().collect(Collectors.groupingBy(ItineraryActivity::getDayNumber));
+        List<AIItineraryResponse.ItineraryDay> days = new ArrayList<>();
+        for (int dayNumber = 1; dayNumber <= durationDays; dayNumber++) {
+            List<ItineraryActivity> dayActivities = activitiesByDay.getOrDefault(dayNumber, List.of());
+            LocalDate dayDate = dayActivities.stream()
+                    .map(ItineraryActivity::getActivityDate)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElse(startDate.plusDays(dayNumber - 1L));
+            BigDecimal dailyCost = dayActivities.stream()
+                    .map(ItineraryActivity::getEstimatedCost)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            days.add(AIItineraryResponse.ItineraryDay.builder()
+                    .dayNumber(dayNumber)
+                    .date(dayDate.toString())
+                    .morning(toAITimeSlot(dayActivities, ItineraryActivity.TimeSlot.MORNING, destination))
+                    .afternoon(toAITimeSlot(dayActivities, ItineraryActivity.TimeSlot.AFTERNOON, destination))
+                    .evening(toAITimeSlot(dayActivities, ItineraryActivity.TimeSlot.EVENING, destination))
+                    .dailyEstimatedCost(dailyCost)
+                    .notes("Existing itinerary")
+                    .build());
+        }
+        return days;
+    }
+
+    private AIItineraryResponse.TimeSlotActivity toAITimeSlot(
+            List<ItineraryActivity> activities, ItineraryActivity.TimeSlot slot, String destination) {
+        List<ItineraryActivity> slotActivities = activities.stream()
+                .filter(activity -> activity.getTimeSlot() == slot)
+                .toList();
+        if (slotActivities.isEmpty()) {
+            return AIItineraryResponse.TimeSlotActivity.builder()
+                    .activity("No scheduled activity")
+                    .location(destination)
+                    .description("This time slot is currently unscheduled.")
+                    .estimatedDurationHours(0.0)
+                    .estimatedCost(BigDecimal.ZERO)
+                    .build();
+        }
+        return AIItineraryResponse.TimeSlotActivity.builder()
+                .activity(slotActivities.stream().map(ItineraryActivity::getTitle)
+                        .filter(Objects::nonNull).collect(Collectors.joining("; ")))
+                .location(slotActivities.stream().map(ItineraryActivity::getLocation)
+                        .filter(Objects::nonNull).distinct().collect(Collectors.joining("; ")))
+                .description(slotActivities.stream().map(ItineraryActivity::getDescription)
+                        .filter(Objects::nonNull).collect(Collectors.joining("; ")))
+                .estimatedDurationHours(0.0)
+                .estimatedCost(slotActivities.stream().map(ItineraryActivity::getEstimatedCost)
+                        .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add))
+                .transportSuggestion(slotActivities.stream().map(ItineraryActivity::getTransportSuggestion)
+                        .filter(Objects::nonNull).distinct().collect(Collectors.joining("; ")))
+                .mealSuggestion(slotActivities.stream().map(ItineraryActivity::getFoodSuggestion)
+                        .filter(Objects::nonNull).distinct().collect(Collectors.joining("; ")))
+                .build();
+    }
+
     private Itinerary buildItineraryFromAIResponse(Trip trip, AIItineraryResponse aiResponse, int version) {
+        return buildItinerary(trip, aiResponse.getDestination(), aiResponse.getDurationDays(),
+                aiResponse.getBudgetSummary().getTotalEstimatedCost(), aiResponse.getDays(), version);
+    }
+
+    private Itinerary buildItineraryFromModificationResponse(
+            Trip trip, String destination, int durationDays, AIItineraryModificationResponse aiResponse, int version) {
+        return buildItinerary(trip, destination, durationDays, aiResponse.getBudgetSummary().getTotalEstimatedCost(),
+                aiResponse.getModifiedItinerary(), version);
+    }
+
+    private Itinerary buildItinerary(
+            Trip trip,
+            String destination,
+            Integer durationDays,
+            BigDecimal totalEstimatedCost,
+            List<AIItineraryResponse.ItineraryDay> days,
+            int version) {
         Itinerary itinerary = Itinerary.builder()
                 .trip(trip)
                 .version(version)
-                .totalEstimatedCost(aiResponse.getTotalEstimatedCost())
-                .totalDays(aiResponse.getTotalDays())
-                .destinationName(aiResponse.getDestination())
+                .totalEstimatedCost(totalEstimatedCost)
+                .totalDays(durationDays)
+                .destinationName(destination)
                 .activities(new ArrayList<>())
                 .build();
 
-        if (aiResponse.getDayPlans() != null) {
-            for (AIItineraryResponse.DayPlan dayPlan : aiResponse.getDayPlans()) {
-                if (dayPlan.getActivities() != null) {
-                    for (AIItineraryResponse.Activity act : dayPlan.getActivities()) {
-                        ItineraryActivity activity = ItineraryActivity.builder()
-                                .itinerary(itinerary)
-                                .dayNumber(dayPlan.getDayNumber())
-                                .activityDate(parseDate(dayPlan.getDate()))
-                                .timeSlot(parseTimeSlot(act.getTimeSlot()))
-                                .title(act.getTitle())
-                                .description(act.getDescription())
-                                .location(act.getLocation())
-                                .estimatedCost(act.getEstimatedCost())
-                                .startTime(parseTime(act.getStartTime()))
-                                .endTime(parseTime(act.getEndTime()))
-                                .foodSuggestion(act.getFoodSuggestion())
-                                .transportSuggestion(act.getTransportSuggestion())
-                                .notes(act.getNotes())
-                                .build();
-                        itinerary.getActivities().add(activity);
-                    }
-                }
-            }
+        for (AIItineraryResponse.ItineraryDay day : days) {
+            addActivity(itinerary, day, day.getMorning(), ItineraryActivity.TimeSlot.MORNING);
+            addActivity(itinerary, day, day.getAfternoon(), ItineraryActivity.TimeSlot.AFTERNOON);
+            addActivity(itinerary, day, day.getEvening(), ItineraryActivity.TimeSlot.EVENING);
         }
-
         return itinerary;
+    }
+
+    private void addActivity(
+            Itinerary itinerary,
+            AIItineraryResponse.ItineraryDay day,
+            AIItineraryResponse.TimeSlotActivity slot,
+            ItineraryActivity.TimeSlot timeSlot) {
+        String notes = java.util.stream.Stream.of(day.getNotes(), slot.getLeisureSuggestion())
+                .filter(value -> value != null && !value.isBlank())
+                .collect(Collectors.joining(" "));
+        itinerary.getActivities().add(ItineraryActivity.builder()
+                .itinerary(itinerary)
+                .dayNumber(day.getDayNumber())
+                .activityDate(parseDate(day.getDate()))
+                .timeSlot(timeSlot)
+                .title(slot.getActivity())
+                .description(slot.getDescription())
+                .location(slot.getLocation())
+                .estimatedCost(slot.getEstimatedCost())
+                .foodSuggestion(slot.getMealSuggestion())
+                .transportSuggestion(slot.getTransportSuggestion())
+                .notes(notes.isBlank() ? null : notes)
+                .build());
+    }
+
+    private LocalDate parseRequestedDate(String date, String field) {
+        try {
+            return LocalDate.parse(date);
+        } catch (DateTimeParseException e) {
+            throw new BadRequestException(field + " must be an ISO date (YYYY-MM-DD)");
+        }
     }
 
     private LocalDate parseDate(String dateStr) {
         if (dateStr == null || dateStr.isEmpty()) return null;
-        try { return LocalDate.parse(dateStr); }
-        catch (DateTimeParseException e) { return null; }
-    }
-
-    private LocalTime parseTime(String timeStr) {
-        if (timeStr == null || timeStr.isEmpty()) return null;
-        try { return LocalTime.parse(timeStr); }
-        catch (DateTimeParseException e) { return null; }
-    }
-
-    private ItineraryActivity.TimeSlot parseTimeSlot(String slot) {
-        if (slot == null) return ItineraryActivity.TimeSlot.MORNING;
-        try { return ItineraryActivity.TimeSlot.valueOf(slot.toUpperCase()); }
-        catch (IllegalArgumentException e) { return ItineraryActivity.TimeSlot.MORNING; }
+        try {
+            return LocalDate.parse(dateStr);
+        } catch (DateTimeParseException e) {
+            return null;
+        }
     }
 
     private ItineraryResponse mapToResponse(Itinerary itinerary) {

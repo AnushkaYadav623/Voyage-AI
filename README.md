@@ -26,6 +26,12 @@ resulting schema and does not update it.
    Set `JWT_SECRET` to a private random value of at least 32 characters. Keep
    `backend\.env` local; it is ignored by Git.
 
+   For AI calls, set `AI_SERVICE_URL` to the FastAPI service URL and set
+   `AI_INTERNAL_API_KEY` to the same value as `INTERNAL_API_KEY` in
+   `AI Service\.env`. Keep mock fallback disabled for real AI requests; set
+   `AI_DEV_MOCK_FALLBACK_ENABLED=true` only when intentionally developing
+   without the AI service.
+
 3. Run the backend from its directory so Spring Boot loads `backend\.env`:
 
    ```powershell

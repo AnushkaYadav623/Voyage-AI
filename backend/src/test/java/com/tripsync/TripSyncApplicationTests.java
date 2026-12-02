@@ -2,25 +2,55 @@ package com.tripsync;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tripsync.dto.request.AIConflictRequest;
+import com.tripsync.dto.request.AIItineraryModificationRequest;
+import com.tripsync.dto.request.AIItineraryRequest;
+import com.tripsync.dto.request.AIRecommendationRequest;
+import com.tripsync.dto.response.AIItineraryResponse;
+import com.tripsync.exception.AIServiceException;
+import com.tripsync.service.AIIntegrationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.client.RestTemplate;
 
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-@SpringBootTest(properties = "JWT_SECRET=VoyageAI-Test-Only-Secret-Key-At-Least-32-Bytes")
+@SpringBootTest(properties = {
+        "JWT_SECRET=VoyageAI-Test-Only-Secret-Key-At-Least-32-Bytes",
+        "ai.service.url=http://ai-service.test",
+        "ai.service.internal-api-key=contract-test-key",
+        "ai.service.dev-mock-fallback-enabled=false"
+})
 @AutoConfigureMockMvc
 class TripSyncApplicationTests {
 
@@ -29,6 +59,12 @@ class TripSyncApplicationTests {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private AIIntegrationService aiIntegrationService;
+
+    @Autowired
+    private RestTemplate restTemplate;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -92,6 +128,291 @@ class TripSyncApplicationTests {
         mockMvc.perform(get("/api/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
+    void aiBridgeMatchesFastApiContractsAndSurfacesHttpErrors() {
+        MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).build();
+        String recRequestJson = """
+                {"trip_id":"42","group_size":2,"currency":"INR","departure_location":"Not specified",
+                "start_date":"2026-07-01","end_date":"2026-07-03","duration_days":3,"min_budget":1000,
+                "max_budget":3000,"interests":["culture"],"preferred_environments":[],"activities":[],
+                "accommodation_preference":"hotel","transport_preference":"rail","constraints":[]}
+                """;
+        String recResponseJson = """
+                {"request_id":"rec-1","trip_id":"42","recommendations":[{"name":"Kyoto","country":"Japan",
+                "description":"Cultural destination","suitability_score":0.93,"suitability_label":"Highly Suitable",
+                "estimated_total_cost":2000,"estimated_per_person_cost":1000,"budget_compatibility":"within budget",
+                "preference_match_details":["culture"],"main_attractions":["Kiyomizu-dera"],"advantages":["walkable"],
+                "disadvantages":[],"reasons":["matches interests"],"assumptions":[]}],
+                "group_size":2,"currency":"INR","disclaimer":"Advisory only.","generated_at":"2026-07-01T00:00:00Z"}
+                """;
+        server.expect(requestTo("http://ai-service.test/ai/recommend-destinations"))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andExpect(header("X-Internal-API-Key", "contract-test-key"))
+                .andExpect(content().json(recRequestJson, true))
+                .andRespond(withSuccess(recResponseJson, MediaType.APPLICATION_JSON));
+
+        AIRecommendationRequest recommendationRequest = AIRecommendationRequest.builder()
+                .tripId("42")
+                .groupSize(2)
+                .currency("INR")
+                .departureLocation("Not specified")
+                .startDate(LocalDate.parse("2026-07-01"))
+                .endDate(LocalDate.parse("2026-07-03"))
+                .durationDays(3)
+                .minBudget(new BigDecimal("1000"))
+                .maxBudget(new BigDecimal("3000"))
+                .interests(List.of("culture"))
+                .preferredEnvironments(List.of())
+                .activities(List.of())
+                .accommodationPreference("hotel")
+                .transportPreference("rail")
+                .constraints(List.of())
+                .build();
+
+        String itineraryRequestJson = """
+                {"trip_id":"42","destination":"Kyoto","country":"Japan","start_date":"2026-07-01",
+                "end_date":"2026-07-01","duration_days":1,"num_travelers":2,"currency":"INR",
+                "min_budget":200,"max_budget":500,"interests":["culture"],"activities":[],
+                "food_preferences":[],"dietary_restrictions":[],"accommodation_preference":null,
+                "transport_preference":null,"constraints":[]}
+                """;
+        String itineraryResponseJson = """
+                {"request_id":"itin-1","trip_id":"42","destination":"Kyoto","country":"Japan","duration_days":1,
+                "days":[{"day_number":1,"date":"2026-07-01",
+                "morning":{"activity":"Temple visit","location":"Kyoto","description":"Visit a temple",
+                "estimated_duration_hours":2,"estimated_cost":100,"transport_suggestion":null,
+                "meal_suggestion":null,"leisure_suggestion":null},
+                "afternoon":{"activity":"Market","location":"Kyoto","description":"Explore a market",
+                "estimated_duration_hours":2,"estimated_cost":50,"transport_suggestion":null,
+                "meal_suggestion":null,"leisure_suggestion":null},
+                "evening":{"activity":"Dinner","location":"Kyoto","description":"Local dinner",
+                "estimated_duration_hours":2,"estimated_cost":80,"transport_suggestion":null,
+                "meal_suggestion":null,"leisure_suggestion":null},
+                "daily_estimated_cost":230,"notes":null}],
+                "accommodation_suggestions":[],"budget_summary":{"total_estimated_cost":230,"per_person_cost":115,
+                "accommodation_total":0,"transport_total":0,"food_total":0,"activity_total":230,
+                "miscellaneous_total":0,"budget_status":"within_budget","budget_difference":270},
+                "planning_notes":[],"assumptions":[],"disclaimer":"Advisory only.",
+                "generated_at":"2026-07-01T00:00:00Z"}
+                """;
+        server.expect(requestTo("http://ai-service.test/ai/generate-itinerary"))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andExpect(header("X-Internal-API-Key", "contract-test-key"))
+                .andExpect(content().json(itineraryRequestJson, true))
+                .andRespond(withSuccess(itineraryResponseJson, MediaType.APPLICATION_JSON));
+
+        AIItineraryRequest itineraryRequest = AIItineraryRequest.builder()
+                .tripId("42")
+                .destination("Kyoto")
+                .country("Japan")
+                .startDate(LocalDate.parse("2026-07-01"))
+                .endDate(LocalDate.parse("2026-07-01"))
+                .durationDays(1)
+                .numTravelers(2)
+                .currency("INR")
+                .minBudget(new BigDecimal("200"))
+                .maxBudget(new BigDecimal("500"))
+                .interests(List.of("culture"))
+                .activities(List.of())
+                .foodPreferences(List.of())
+                .dietaryRestrictions(List.of())
+                .accommodationPreference(null)
+                .transportPreference(null)
+                .constraints(List.of())
+                .build();
+
+        String conflictRequestJson = """
+                {"trip_id":"42","group_size":2,"currency":"INR","conflicts":[{"conflict_id":"budget-42",
+                "category":"budget","description":"Budget ranges differ","members":[
+                {"member_id":"1","preference":"Budget 100-200","details":"A"},
+                {"member_id":"2","preference":"Budget 500-700","details":"B"}],"severity":"high"}],
+                "group_preferences_summary":"2 members","constraints":[]}
+                """;
+        String conflictResponseJson = """
+                {"request_id":"conflict-1","trip_id":"42","resolutions":[{"conflict_id":"budget-42",
+                "category":"budget","analysis":"Ranges do not overlap","underlying_reason":"Different limits",
+                "alternatives":[{"option_number":1,"title":"Middle ground","description":"Discuss a budget",
+                "advantages":["Shared decision"],"disadvantages":["Compromise"],"satisfied_preferences":["A","B"],
+                "trade_offs":["Adjust budget"],"affected_members":["1","2"]}],
+                "suggested_fair_solution":"Discuss a budget","reasoning":"Balances both limits"}],
+                "general_recommendations":[],"disclaimer":"Not auto-resolved.",
+                "generated_at":"2026-07-01T00:00:00Z"}
+                """;
+        server.expect(requestTo("http://ai-service.test/ai/resolve-conflicts"))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andExpect(header("X-Internal-API-Key", "contract-test-key"))
+                .andExpect(content().json(conflictRequestJson, true))
+                .andRespond(withSuccess(conflictResponseJson, MediaType.APPLICATION_JSON));
+
+        AIConflictRequest conflictRequest = AIConflictRequest.builder()
+                .tripId("42")
+                .groupSize(2)
+                .currency("INR")
+                .conflicts(List.of(AIConflictRequest.Conflict.builder()
+                        .conflictId("budget-42")
+                        .category("budget")
+                        .description("Budget ranges differ")
+                        .members(List.of(
+                                AIConflictRequest.Member.builder().memberId("1").preference("Budget 100-200")
+                                        .details("A").build(),
+                                AIConflictRequest.Member.builder().memberId("2").preference("Budget 500-700")
+                                        .details("B").build()))
+                        .severity("high")
+                        .build()))
+                .groupPreferencesSummary("2 members")
+                .constraints(List.of())
+                .build();
+
+        String modificationRequestJson = """
+                {"trip_id":"42","destination":"Kyoto","country":"Japan","duration_days":1,
+                "start_date":"2026-07-01","end_date":"2026-07-01","num_travelers":2,"currency":"INR",
+                "current_itinerary":[{"day_number":1,"date":"2026-07-01",
+                "morning":{"activity":"Temple visit","location":"Kyoto","description":"Visit a temple",
+                "estimated_duration_hours":2,"estimated_cost":100,"transport_suggestion":null,
+                "meal_suggestion":null,"leisure_suggestion":null},
+                "afternoon":{"activity":"Market","location":"Kyoto","description":"Explore a market",
+                "estimated_duration_hours":2,"estimated_cost":50,"transport_suggestion":null,
+                "meal_suggestion":null,"leisure_suggestion":null},
+                "evening":{"activity":"Dinner","location":"Kyoto","description":"Local dinner",
+                "estimated_duration_hours":2,"estimated_cost":80,"transport_suggestion":null,
+                "meal_suggestion":null,"leisure_suggestion":null},
+                "daily_estimated_cost":230,"notes":null}],
+                "locked_activity_ids":[],"modification_type":"replace_activity",
+                "modification_details":"Replace the afternoon activity.","budget_min":200,"budget_max":500,
+                "preferences":[]}
+                """;
+        String modificationResponseJson = """
+                {"request_id":"mod-1","trip_id":"42","modified_itinerary":[{"day_number":1,
+                "date":"2026-07-01","morning":{"activity":"Temple visit","location":"Kyoto",
+                "description":"Visit a temple","estimated_duration_hours":2,"estimated_cost":100,
+                "transport_suggestion":null,"meal_suggestion":null,"leisure_suggestion":null},
+                "afternoon":{"activity":"Cooking class","location":"Kyoto","description":"Cook local food",
+                "estimated_duration_hours":2,"estimated_cost":50,"transport_suggestion":null,
+                "meal_suggestion":null,"leisure_suggestion":null},
+                "evening":{"activity":"Dinner","location":"Kyoto","description":"Local dinner",
+                "estimated_duration_hours":2,"estimated_cost":80,"transport_suggestion":null,
+                "meal_suggestion":null,"leisure_suggestion":null},
+                "daily_estimated_cost":230,"notes":null}],
+                "changes_made":[{"day_number":1,"time_slot":"afternoon","original_activity":"Market",
+                "new_activity":"Cooking class","reason":"Requested replacement"}],
+                "budget_summary":{"total_estimated_cost":230,"per_person_cost":115,"accommodation_total":0,
+                "transport_total":0,"food_total":0,"activity_total":230,"miscellaneous_total":0,
+                "budget_status":"within_budget","budget_difference":270},
+                "new_conflicts":[],"preserved_locked_activities":[],"disclaimer":"Advisory only.",
+                "assumptions":[],"generated_at":"2026-07-01T00:00:00Z"}
+                """;
+        server.expect(requestTo("http://ai-service.test/ai/modify-itinerary"))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andExpect(header("X-Internal-API-Key", "contract-test-key"))
+                .andExpect(content().json(modificationRequestJson, true))
+                .andRespond(withSuccess(modificationResponseJson, MediaType.APPLICATION_JSON));
+
+        AIItineraryResponse.ItineraryDay currentDay = AIItineraryResponse.ItineraryDay.builder()
+                .dayNumber(1)
+                .date("2026-07-01")
+                .morning(contractActivity("Temple visit", "Visit a temple", "100"))
+                .afternoon(contractActivity("Market", "Explore a market", "50"))
+                .evening(contractActivity("Dinner", "Local dinner", "80"))
+                .dailyEstimatedCost(new BigDecimal("230"))
+                .build();
+        AIItineraryModificationRequest modificationRequest = AIItineraryModificationRequest.builder()
+                .tripId("42")
+                .destination("Kyoto")
+                .country("Japan")
+                .durationDays(1)
+                .startDate(LocalDate.parse("2026-07-01"))
+                .endDate(LocalDate.parse("2026-07-01"))
+                .numTravelers(2)
+                .currency("INR")
+                .currentItinerary(List.of(currentDay))
+                .lockedActivityIds(List.of())
+                .modificationType("replace_activity")
+                .modificationDetails("Replace the afternoon activity.")
+                .budgetMin(new BigDecimal("200"))
+                .budgetMax(new BigDecimal("500"))
+                .preferences(List.of())
+                .build();
+
+        server.expect(requestTo("http://ai-service.test/ai/generate-itinerary"))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andExpect(header("X-Internal-API-Key", "contract-test-key"))
+                .andExpect(content().json(itineraryRequestJson, true))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"detail\":\"AI unavailable\"}"));
+        assertEquals("Kyoto", aiIntegrationService.getRecommendations(recommendationRequest)
+                .getRecommendations().get(0).getName());
+        assertEquals(1, aiIntegrationService.generateItinerary(itineraryRequest).getDays().size());
+        assertEquals("budget", aiIntegrationService.analyzeConflicts(conflictRequest)
+                .getResolutions().get(0).getCategory());
+        assertEquals("Cooking class", aiIntegrationService.modifyItinerary(modificationRequest)
+                .getModifiedItinerary().get(0).getAfternoon().getActivity());
+        AIServiceException error = assertThrows(
+                AIServiceException.class, () -> aiIntegrationService.generateItinerary(itineraryRequest));
+        assertTrue(error.getMessage().contains("503"));
+        server.verify();
+    }
+
+    @Test
+    void mockFallbackRequiresExplicitDevelopmentFlag() {
+        AIItineraryRequest request = AIItineraryRequest.builder()
+                .tripId("42")
+                .destination("Kyoto")
+                .country("Japan")
+                .startDate(LocalDate.parse("2026-07-01"))
+                .endDate(LocalDate.parse("2026-07-01"))
+                .durationDays(1)
+                .numTravelers(2)
+                .currency("INR")
+                .minBudget(BigDecimal.ZERO)
+                .maxBudget(BigDecimal.ZERO)
+                .interests(List.of())
+                .activities(List.of())
+                .foodPreferences(List.of())
+                .dietaryRestrictions(List.of())
+                .constraints(List.of())
+                .build();
+
+        RestTemplate disabledTemplate = new RestTemplate();
+        MockRestServiceServer disabledServer = MockRestServiceServer.bindTo(disabledTemplate).build();
+        AIIntegrationService disabledService = configuredAIService(disabledTemplate, false);
+        disabledServer.expect(requestTo("http://ai-service.test/ai/generate-itinerary"))
+                .andRespond(clientRequest -> {
+                    throw new IOException("offline");
+                });
+        assertThrows(AIServiceException.class, () -> disabledService.generateItinerary(request));
+        disabledServer.verify();
+
+        RestTemplate enabledTemplate = new RestTemplate();
+        MockRestServiceServer enabledServer = MockRestServiceServer.bindTo(enabledTemplate).build();
+        AIIntegrationService enabledService = configuredAIService(enabledTemplate, true);
+        enabledServer.expect(requestTo("http://ai-service.test/ai/generate-itinerary"))
+                .andRespond(clientRequest -> {
+                    throw new IOException("offline");
+                });
+        assertNotNull(enabledService.generateItinerary(request).getDays());
+        enabledServer.verify();
+    }
+
+    private AIIntegrationService configuredAIService(RestTemplate template, boolean enableMockFallback) {
+        AIIntegrationService service = new AIIntegrationService(template);
+        ReflectionTestUtils.setField(service, "aiServiceUrl", "http://ai-service.test");
+        ReflectionTestUtils.setField(service, "internalApiKey", "contract-test-key");
+        ReflectionTestUtils.setField(service, "devMockFallbackEnabled", enableMockFallback);
+        return service;
+    }
+
+    private com.tripsync.dto.response.AIItineraryResponse.TimeSlotActivity contractActivity(
+            String activity, String description, String cost) {
+        return com.tripsync.dto.response.AIItineraryResponse.TimeSlotActivity.builder()
+                .activity(activity)
+                .location("Kyoto")
+                .description(description)
+                .estimatedDurationHours(2.0)
+                .estimatedCost(new BigDecimal(cost))
+                .build();
     }
 
     private String register(String name, String email) throws Exception {

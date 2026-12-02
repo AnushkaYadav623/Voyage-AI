@@ -31,3 +31,9 @@ app:
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+ai:
+  service:
+    url: ${AI_SERVICE_URL:http://localhost:8000}
+    internal-api-key: ${AI_INTERNAL_API_KEY:}
+    dev-mock-fallback-enabled: ${AI_DEV_MOCK_FALLBACK_ENABLED:false}
