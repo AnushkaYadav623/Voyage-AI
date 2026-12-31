@@ -9,6 +9,7 @@ from app.services.itinerary_service import ItineraryService
 from app.services.modification_service import ModificationService
 from app.services.preference_service import PreferenceService
 from app.services.recommendation_service import RecommendationService
+from app.services.travel_comparison_service import TravelComparisonService
 
 
 @lru_cache
@@ -64,6 +65,11 @@ def get_budget_service() -> BudgetService:
         BudgetService instance.
     """
     return BudgetService(get_gemini_service())
+
+
+def get_travel_comparison_service() -> TravelComparisonService:
+    """Provide a TravelComparisonService instance."""
+    return TravelComparisonService(get_gemini_service())
 
 
 def get_modification_service() -> ModificationService:

@@ -11,6 +11,7 @@ from app.api.dependencies import (
     get_modification_service,
     get_preference_service,
     get_recommendation_service,
+    get_travel_comparison_service,
 )
 from app.core.config import get_settings
 from app.core.security import verify_api_key
@@ -39,12 +40,17 @@ from app.schemas.recommendations import (
     DestinationRecommendationRequest,
     DestinationRecommendationResponse,
 )
+from app.schemas.travel_comparison import (
+    TravelComparisonRequest,
+    TravelComparisonResponse,
+)
 from app.services.budget_service import BudgetService
 from app.services.conflict_service import ConflictService
 from app.services.itinerary_service import ItineraryService
 from app.services.modification_service import ModificationService
 from app.services.preference_service import PreferenceService
 from app.services.recommendation_service import RecommendationService
+from app.services.travel_comparison_service import TravelComparisonService
 
 router = APIRouter()
 
@@ -97,6 +103,21 @@ async def recommend_destinations(
     """Generate tailored destination recommendations with suitability scores and cost estimates."""
     request_id = _extract_request_id(request)
     return service.recommend(request=request_body, request_id=request_id)
+
+
+@router.post(
+    "/ai/compare-travel-options",
+    response_model=TravelComparisonResponse,
+    tags=["Travel Comparison"],
+)
+async def compare_travel_options(
+    request_body: TravelComparisonRequest,
+    request: Request,
+    _: None = Depends(verify_api_key),
+    service: TravelComparisonService = Depends(get_travel_comparison_service),
+) -> TravelComparisonResponse:
+    """Estimate transportation, hotel, and food options with provider search links."""
+    return service.compare(request=request_body, request_id=_extract_request_id(request))
 
 
 @router.post(

@@ -12,5 +12,7 @@ public interface ItineraryRepository extends JpaRepository<Itinerary, Long> {
     List<Itinerary> findByTripIdOrderByVersionDesc(Long tripId);
     Optional<Itinerary> findByTripIdAndVersion(Long tripId, Integer version);
     Optional<Itinerary> findFirstByTripIdOrderByVersionDesc(Long tripId);
+    Optional<Itinerary> findFirstByTripIdAndStatusOrderByVersionDesc(
+            Long tripId, Itinerary.ItineraryStatus status);
     int countByTripId(Long tripId);
 }

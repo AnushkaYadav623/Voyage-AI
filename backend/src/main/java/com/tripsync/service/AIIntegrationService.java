@@ -4,10 +4,12 @@ import com.tripsync.dto.request.AIConflictRequest;
 import com.tripsync.dto.request.AIItineraryModificationRequest;
 import com.tripsync.dto.request.AIItineraryRequest;
 import com.tripsync.dto.request.AIRecommendationRequest;
+import com.tripsync.dto.request.AITravelComparisonRequest;
 import com.tripsync.dto.response.AIConflictResponse;
 import com.tripsync.dto.response.AIItineraryModificationResponse;
 import com.tripsync.dto.response.AIItineraryResponse;
 import com.tripsync.dto.response.AIRecommendationResponse;
+import com.tripsync.dto.response.AITravelComparisonResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -72,6 +74,17 @@ public class AIIntegrationService {
         } catch (RestClientException exception) {
             logger.warn("AI service unavailable for itinerary modification: {}", exception.getMessage());
             return generateMockModification(request);
+        }
+    }
+
+    public AITravelComparisonResponse compareTravelOptions(AITravelComparisonRequest request) {
+        try {
+            return postToAiService(
+                    "/ai/compare-travel-options", request, AITravelComparisonResponse.class);
+        } catch (RestClientException exception) {
+            logger.error("AI service unavailable for travel comparison: {}", exception.getMessage());
+            throw new com.tripsync.exception.AIServiceException(
+                    "AI travel comparison is temporarily unavailable", exception);
         }
     }
 
