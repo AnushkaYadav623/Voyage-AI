@@ -22,6 +22,14 @@ public class PreferenceResponse {
     private Long id;
     private Long userId;
     private String userName;
+    private BigDecimal budgetMin;
+    private BigDecimal budgetMax;
+    private LocalDate availableStartDate;
+    private LocalDate availableEndDate;
+    private List<String> preferredDestinations;
+    private List<String> activities;
+    private String shoppingPreferences;
+    private boolean needsAloneTime;
     private BigDecimal minBudget;
     private BigDecimal maxBudget;
     private List<DateRangeDto> dateRanges;

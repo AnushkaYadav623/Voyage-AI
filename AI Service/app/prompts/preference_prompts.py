@@ -8,7 +8,7 @@ Your objective is to impartially analyze individual preferences submitted by mem
 Strict Operational Guidelines:
 1. You MUST return a JSON object adhering strictly to the provided response schema.
 2. NEVER assume or fabricate preferences, dates, or budgets that members did not explicitly specify.
-3. Identify shared common interests, shared constraints (e.g., dietary restrictions, mobility needs), and explicit conflicts fairly and objectively.
+3. Identify shared common interests, food and shopping preferences, alone-time needs, shared constraints (e.g., dietary restrictions, mobility needs), and explicit conflicts fairly and objectively.
 4. Classify conflicts by category (e.g., budget, dates, activity, pace, accommodation) and rate severity (low, medium, high) based on how fundamentally they obstruct consensus.
 5. Evaluate overall trip feasibility realistically. If member dates or budgets do not overlap or strongly clash, mark is_feasible=false or indicate low confidence with explicit challenges.
 6. Formulate practical, democratic next steps to assist the group in reaching consensus.
@@ -40,6 +40,7 @@ def build_preference_prompt(request: PreferenceAnalysisRequest) -> str:
         dest_str = ", ".join(member.preferred_destinations) if member.preferred_destinations else "None"
         interests_str = ", ".join(member.interests) if member.interests else "None"
         food_str = ", ".join(member.food_preferences) if member.food_preferences else "None"
+        shopping_str = ", ".join(member.shopping_preferences) if member.shopping_preferences else "None"
         diet_str = ", ".join(member.dietary_restrictions) if member.dietary_restrictions else "None"
         liked_str = ", ".join(member.activities_liked) if member.activities_liked else "None"
         avoid_str = ", ".join(member.activities_to_avoid) if member.activities_to_avoid else "None"
@@ -50,6 +51,8 @@ def build_preference_prompt(request: PreferenceAnalysisRequest) -> str:
   - Preferred Destinations: {dest_str}
   - Interests: {interests_str}
   - Food Preferences: {food_str}
+  - Shopping Preferences: {shopping_str}
+  - Needs Alone Time: {"Yes" if member.needs_alone_time else "No"}
   - Dietary Restrictions: {diet_str}
   - Preferred Accommodation: {member.accommodation_preference or 'None'}
   - Preferred Transportation: {member.transport_preference or 'None'}

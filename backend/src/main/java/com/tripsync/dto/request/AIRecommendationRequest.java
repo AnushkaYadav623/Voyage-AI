@@ -30,6 +30,9 @@ public class AIRecommendationRequest {
     private List<String> interests;
     private List<String> preferredEnvironments;
     private List<String> activities;
+    private List<String> foodPreferences;
+    private List<String> shoppingPreferences;
+    private boolean needsAloneTime;
     private String accommodationPreference;
     private String transportPreference;
     private List<String> constraints;

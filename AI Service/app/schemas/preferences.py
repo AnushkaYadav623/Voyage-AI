@@ -33,6 +33,12 @@ class MemberPreference(BaseModel):
     food_preferences: list[str] = Field(
         default_factory=list, description="Culinary preferences and cuisines liked"
     )
+    shopping_preferences: list[str] = Field(
+        default_factory=list, description="Shopping interests and preferred shopping experiences"
+    )
+    needs_alone_time: bool = Field(
+        default=False, description="Whether the member needs planned solo time during the trip"
+    )
     dietary_restrictions: list[str] = Field(
         default_factory=list, description="Dietary restrictions and allergies"
     )

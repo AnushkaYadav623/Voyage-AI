@@ -13,6 +13,9 @@ class ConflictMember(BaseModel):
     member_id: str = Field(..., description="Unique member identifier")
     preference: str = Field(..., description="Stated preference causing conflict")
     details: str | None = Field(default=None, description="Additional context or constraints")
+    food_preferences: list[str] = Field(default_factory=list, description="Food preferences")
+    shopping_preferences: list[str] = Field(default_factory=list, description="Shopping preferences")
+    needs_alone_time: bool = Field(default=False, description="Whether the member needs solo time")
 
 
 class Conflict(BaseModel):

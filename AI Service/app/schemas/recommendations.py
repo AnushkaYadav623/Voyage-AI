@@ -35,6 +35,9 @@ class DestinationRecommendationRequest(BaseModel):
     activities: list[str] = Field(
         default_factory=list, description="Preferred activities (e.g. hiking, museum tours, scuba diving)"
     )
+    food_preferences: list[str] = Field(default_factory=list, description="Group food preferences")
+    shopping_preferences: list[str] = Field(default_factory=list, description="Group shopping preferences")
+    needs_alone_time: bool = Field(default=False, description="Whether group members need planned solo time")
     accommodation_preference: str | None = Field(
         default=None, description="Preferred style of accommodation"
     )

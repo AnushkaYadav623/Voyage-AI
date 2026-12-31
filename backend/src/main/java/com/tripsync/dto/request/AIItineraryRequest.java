@@ -31,6 +31,8 @@ public class AIItineraryRequest {
     private List<String> interests;
     private List<String> activities;
     private List<String> foodPreferences;
+    private List<String> shoppingPreferences;
+    private boolean needsAloneTime;
     private List<String> dietaryRestrictions;
     private String accommodationPreference;
     private String transportPreference;

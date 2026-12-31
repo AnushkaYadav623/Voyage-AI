@@ -29,7 +29,14 @@ def build_conflict_prompt(request: ConflictResolutionRequest) -> str:
         members_lines = []
         for m in c.members:
             details_str = f" ({m.details})" if m.details else ""
-            members_lines.append(f"    - Member {m.member_id}: {m.preference}{details_str}")
+            food_str = ", ".join(m.food_preferences) if m.food_preferences else "None specified"
+            shopping_str = ", ".join(m.shopping_preferences) if m.shopping_preferences else "None specified"
+            alone_time = "Yes" if m.needs_alone_time else "No"
+            members_lines.append(
+                f"    - Member {m.member_id}: {m.preference}{details_str}\n"
+                f"      Food preferences: {food_str}; Shopping preferences: {shopping_str}; "
+                f"Needs alone time: {alone_time}"
+            )
         members_formatted = "\n".join(members_lines)
 
         conflict_block = f"""Conflict #{idx} (ID: {c.conflict_id}):

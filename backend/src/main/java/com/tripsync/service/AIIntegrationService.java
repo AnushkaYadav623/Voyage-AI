@@ -201,31 +201,36 @@ public class AIIntegrationService {
     }
 
     private AIConflictResponse generateMockConflicts(AIConflictRequest request) {
-        AIConflictResponse.AlternativeSolution alternative = AIConflictResponse.AlternativeSolution.builder()
-                .optionNumber(1)
-                .title("Balanced group plan")
-                .description("Combine shared priorities and leave optional choices flexible.")
-                .advantages(List.of("Includes different group preferences"))
-                .disadvantages(List.of("Requires some compromise"))
-                .satisfiedPreferences(List.of())
-                .tradeOffs(List.of("Optional activities may differ by traveler"))
-                .affectedMembers(request.getConflicts().get(0).getMembers().stream()
-                        .map(AIConflictRequest.ConflictMember::getMemberId)
-                        .toList())
-                .build();
-        AIConflictResponse.ConflictResolution resolution = AIConflictResponse.ConflictResolution.builder()
-                .conflictId(request.getConflicts().get(0).getConflictId())
-                .category(request.getConflicts().get(0).getCategory())
-                .analysis("Review member preferences together before making final choices.")
-                .underlyingReason("Members may have different travel priorities.")
-                .alternatives(List.of(alternative))
-                .suggestedFairSolution(alternative.getDescription())
-                .reasoning("A flexible shared plan can accommodate varied priorities.")
-                .build();
+        List<AIConflictResponse.ConflictResolution> resolutions = request.getConflicts().stream()
+                .map(conflict -> {
+                    AIConflictResponse.AlternativeSolution alternative =
+                            AIConflictResponse.AlternativeSolution.builder()
+                                    .optionNumber(1)
+                                    .title("Balanced group plan")
+                                    .description("Combine shared priorities and leave optional choices flexible.")
+                                    .advantages(List.of("Includes different group preferences"))
+                                    .disadvantages(List.of("Requires some compromise"))
+                                    .satisfiedPreferences(List.of())
+                                    .tradeOffs(List.of("Optional choices may differ by traveler"))
+                                    .affectedMembers(conflict.getMembers().stream()
+                                            .map(AIConflictRequest.ConflictMember::getMemberId)
+                                            .toList())
+                                    .build();
+                    return AIConflictResponse.ConflictResolution.builder()
+                            .conflictId(conflict.getConflictId())
+                            .category(conflict.getCategory())
+                            .analysis("Review member preferences together before making final choices.")
+                            .underlyingReason("Members may have different travel priorities.")
+                            .alternatives(List.of(alternative))
+                            .suggestedFairSolution(alternative.getDescription())
+                            .reasoning("A flexible shared plan can accommodate varied priorities.")
+                            .build();
+                })
+                .toList();
         return AIConflictResponse.builder()
                 .requestId("mock")
                 .tripId(request.getTripId())
-                .resolutions(List.of(resolution))
+                .resolutions(resolutions)
                 .generalRecommendations(List.of("Discuss trade-offs and agree as a group."))
                 .disclaimer("Development fallback; this is advisory only.")
                 .generatedAt(java.time.Instant.now().toString())

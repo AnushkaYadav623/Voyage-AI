@@ -11,6 +11,7 @@ import com.tripsync.exception.AIServiceException;
 import com.tripsync.exception.ResourceNotFoundException;
 import com.tripsync.repository.DestinationRepository;
 import com.tripsync.repository.ItineraryRepository;
+import com.tripsync.repository.TripPreferenceRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -45,15 +46,18 @@ public class ItineraryService {
 
     private final ItineraryRepository itineraryRepository;
     private final DestinationRepository destinationRepository;
+    private final TripPreferenceRepository preferenceRepository;
     private final AIIntegrationService aiIntegrationService;
     private final TripService tripService;
 
     public ItineraryService(ItineraryRepository itineraryRepository,
                             DestinationRepository destinationRepository,
+                            TripPreferenceRepository preferenceRepository,
                             AIIntegrationService aiIntegrationService,
                             TripService tripService) {
         this.itineraryRepository = itineraryRepository;
         this.destinationRepository = destinationRepository;
+        this.preferenceRepository = preferenceRepository;
         this.aiIntegrationService = aiIntegrationService;
         this.tripService = tripService;
     }
@@ -222,6 +226,33 @@ public class ItineraryService {
             throw new AIServiceException("Trip dates are required to generate an itinerary");
         }
         int groupSize = trip.getGroupSize() == null ? 1 : trip.getGroupSize();
+        List<TripPreference> preferences = preferenceRepository.findByTripId(trip.getId());
+        List<String> interests = new ArrayList<>(trip.getInterests());
+        preferences.stream()
+                .flatMap(preference -> preference.getInterests().stream()
+                        .map(PreferenceInterest::getInterest))
+                .filter(interest -> !interests.contains(interest))
+                .forEach(interests::add);
+        List<String> activities = preferences.stream()
+                .flatMap(preference -> preference.getActivities().stream())
+                .distinct()
+                .toList();
+        List<String> foodPreferences = preferences.stream()
+                .map(TripPreference::getFoodPreferences)
+                .filter(value -> value != null && !value.isBlank())
+                .flatMap(value -> java.util.Arrays.stream(value.split("[,;\\n]")))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .distinct()
+                .toList();
+        List<String> shoppingPreferences = preferences.stream()
+                .map(TripPreference::getShoppingPreferences)
+                .filter(value -> value != null && !value.isBlank())
+                .flatMap(value -> java.util.Arrays.stream(value.split("[,;\\n]")))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .distinct()
+                .toList();
         return AIItineraryRequest.builder()
                 .tripId(String.valueOf(trip.getId()))
                 .destination(destination)
@@ -233,9 +264,11 @@ public class ItineraryService {
                 .currency("INR")
                 .minBudget(java.math.BigDecimal.ZERO)
                 .maxBudget(budget == null ? java.math.BigDecimal.ZERO : budget)
-                .interests(trip.getInterests())
-                .activities(List.of())
-                .foodPreferences(List.of())
+                .interests(interests)
+                .activities(activities)
+                .foodPreferences(foodPreferences)
+                .shoppingPreferences(shoppingPreferences)
+                .needsAloneTime(preferences.stream().anyMatch(TripPreference::isNeedsAloneTime))
                 .dietaryRestrictions(List.of())
                 .accommodationPreference(null)
                 .transportPreference(null)

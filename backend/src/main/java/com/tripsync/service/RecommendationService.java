@@ -139,13 +139,33 @@ public class RecommendationService {
                 .filter(value -> value != null && !value.isBlank())
                 .distinct()
                 .collect(Collectors.toList());
+        List<String> activities = preferences.stream()
+                .flatMap(preference -> preference.getActivities().stream())
+                .distinct()
+                .collect(Collectors.toList());
+        List<String> foodPreferences = preferences.stream()
+                .map(TripPreference::getFoodPreferences)
+                .filter(value -> value != null && !value.isBlank())
+                .flatMap(value -> java.util.Arrays.stream(value.split("[,;\\n]")))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .distinct()
+                .collect(Collectors.toList());
+        List<String> shoppingPreferences = preferences.stream()
+                .map(TripPreference::getShoppingPreferences)
+                .filter(value -> value != null && !value.isBlank())
+                .flatMap(value -> java.util.Arrays.stream(value.split("[,;\\n]")))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .distinct()
+                .collect(Collectors.toList());
         int durationDays = trip.getStartDate() != null && trip.getEndDate() != null
                 ? (int) (java.time.temporal.ChronoUnit.DAYS.between(trip.getStartDate(), trip.getEndDate()) + 1)
                 : 0;
         java.math.BigDecimal maximumBudget = trip.getBudget() != null
                 ? trip.getBudget()
                 : preferences.stream()
-                        .map(TripPreference::getMaxBudget)
+                        .map(TripPreference::getBudgetMax)
                         .filter(java.util.Objects::nonNull)
                         .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
         return AIRecommendationRequest.builder()
@@ -160,7 +180,10 @@ public class RecommendationService {
                 .maxBudget(maximumBudget)
                 .interests(new ArrayList<>(interests))
                 .preferredEnvironments(List.of())
-                .activities(List.of())
+                .activities(activities)
+                .foodPreferences(foodPreferences)
+                .shoppingPreferences(shoppingPreferences)
+                .needsAloneTime(preferences.stream().anyMatch(TripPreference::isNeedsAloneTime))
                 .accommodationPreference(String.join(", ", accommodationPreferences))
                 .transportPreference(String.join(", ", transportPreferences))
                 .constraints(List.of())

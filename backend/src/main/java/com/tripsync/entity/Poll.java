@@ -23,7 +23,7 @@ import java.util.List;
 public class Poll {
 
     public enum PollType {
-        DESTINATION, ACTIVITY, ACCOMMODATION, DATE, GENERAL
+        DESTINATION, BUDGET, ACTIVITY, ACCOMMODATION, DATE, GENERAL
     }
 
     public enum PollStatus {
@@ -42,6 +42,10 @@ public class Poll {
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "conflict_id")
+    private Conflict conflict;
+
     @Column(nullable = false, length = 300)
     private String question;
 
@@ -58,6 +62,7 @@ public class Poll {
     private LocalDateTime deadline;
 
     @OneToMany(mappedBy = "poll", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
     @Builder.Default
     private List<PollOption> options = new ArrayList<>();
 

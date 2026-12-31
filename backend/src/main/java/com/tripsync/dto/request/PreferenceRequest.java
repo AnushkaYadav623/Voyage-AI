@@ -14,16 +14,15 @@ import java.util.List;
  *
  * EXAMPLE:
  * {
- *   "minBudget": 10000,
- *   "maxBudget": 50000,
- *   "dateRanges": [
- *     {"startDate": "2027-01-15", "endDate": "2027-01-20"}
- *   ],
- *   "destinations": ["Goa", "Manali", "Jaipur"],
- *   "interests": ["Beach", "Adventure", "History"],
+ *   "budgetMin": 10000,
+ *   "budgetMax": 50000,
+ *   "availableStartDate": "2027-01-15",
+ *   "availableEndDate": "2027-01-20",
+ *   "preferredDestinations": ["Goa", "Manali"],
+ *   "activities": ["Beach", "Trekking"],
  *   "foodPreferences": "Vegetarian",
- *   "accommodationPreferences": "Hotel",
- *   "transportationPreferences": "Flight"
+ *   "shoppingPreferences": "Local markets",
+ *   "needsAloneTime": false
  * }
  */
 @Data
@@ -32,11 +31,24 @@ import java.util.List;
 public class PreferenceRequest {
 
     @Positive(message = "Minimum budget must be positive")
+    private BigDecimal budgetMin;
+
+    @Positive(message = "Maximum budget must be positive")
+    private BigDecimal budgetMax;
+
+    private LocalDate availableStartDate;
+    private LocalDate availableEndDate;
+    private List<String> preferredDestinations;
+    private List<String> activities;
+    private String shoppingPreferences;
+    private boolean needsAloneTime;
+
+    // Legacy request fields remain accepted while clients migrate to the explicit preference names.
+    @Positive(message = "Minimum budget must be positive")
     private BigDecimal minBudget;
 
     @Positive(message = "Maximum budget must be positive")
     private BigDecimal maxBudget;
-
     private List<DateRangeDto> dateRanges;
     private List<String> destinations;
     private List<String> interests;

@@ -12,6 +12,7 @@ Strict Operational Guidelines:
 4. Score each destination's suitability heuristically from 0.0 to 1.0 based on how comprehensively it aligns with member interests, environments, and budget limits.
 5. Provide balanced assessments: highlight advantages, disadvantages, potential budget compromises, and key attractions for each candidate destination.
 6. Clearly document any assumptions made regarding seasonality, currency conversion, and transit logistics from the departure location.
+7. Account for group food and shopping preferences and include opportunities for planned solo time when requested.
 """
 
 
@@ -36,6 +37,9 @@ def build_recommendation_prompt(request: DestinationRecommendationRequest) -> st
     interests_str = ", ".join(request.interests) if request.interests else "General sightseeing"
     environments_str = ", ".join(request.preferred_environments) if request.preferred_environments else "Any"
     activities_str = ", ".join(request.activities) if request.activities else "Cultural & leisure"
+    food_str = ", ".join(request.food_preferences) if request.food_preferences else "No stated preference"
+    shopping_str = ", ".join(request.shopping_preferences) if request.shopping_preferences else "No stated preference"
+    alone_time_str = "Yes" if request.needs_alone_time else "No"
     constraints_str = ", ".join(request.constraints) if request.constraints else "None"
 
     return f"""Please generate 3 to 5 well-matched destination recommendations based on the following travel requirements:
@@ -49,6 +53,9 @@ Travel Group Profile:
 - Preferred Environments: {environments_str}
 - Travel Interests: {interests_str}
 - Preferred Activities: {activities_str}
+- Food Preferences: {food_str}
+- Shopping Preferences: {shopping_str}
+- Planned Alone Time Needed: {alone_time_str}
 - Preferred Accommodation Style: {request.accommodation_preference or 'Flexible'}
 - Preferred Transit Mode: {request.transport_preference or 'Flexible'}
 - Hard Constraints: {constraints_str}

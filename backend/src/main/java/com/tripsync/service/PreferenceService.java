@@ -12,9 +12,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.Objects;
 
 /**
  * Preference Service — handles travel preference submission, update, and retrieval.
@@ -62,14 +65,19 @@ public class PreferenceService {
         TripPreference preference = TripPreference.builder()
                 .trip(trip)
                 .user(currentUser)
-                .minBudget(request.getMinBudget())
-                .maxBudget(request.getMaxBudget())
+                .budgetMin(budgetMin(request))
+                .budgetMax(budgetMax(request))
+                .availableStartDate(availableStartDate(request))
+                .availableEndDate(availableEndDate(request))
                 .foodPreferences(request.getFoodPreferences())
+                .shoppingPreferences(request.getShoppingPreferences())
+                .needsAloneTime(request.isNeedsAloneTime())
                 .accommodationPreferences(request.getAccommodationPreferences())
                 .transportationPreferences(request.getTransportationPreferences())
                 .dateRanges(new ArrayList<>())
-                .destinations(new ArrayList<>())
+                .preferredDestinations(new ArrayList<>())
                 .interests(new ArrayList<>())
+                .activities(new ArrayList<>())
                 .build();
 
         addChildEntities(preference, request);
@@ -92,16 +100,21 @@ public class PreferenceService {
 
         validateBudget(request);
 
-        preference.setMinBudget(request.getMinBudget());
-        preference.setMaxBudget(request.getMaxBudget());
+        preference.setBudgetMin(budgetMin(request));
+        preference.setBudgetMax(budgetMax(request));
+        preference.setAvailableStartDate(availableStartDate(request));
+        preference.setAvailableEndDate(availableEndDate(request));
         preference.setFoodPreferences(request.getFoodPreferences());
+        preference.setShoppingPreferences(request.getShoppingPreferences());
+        preference.setNeedsAloneTime(request.isNeedsAloneTime());
         preference.setAccommodationPreferences(request.getAccommodationPreferences());
         preference.setTransportationPreferences(request.getTransportationPreferences());
 
         // Clear old child entities and add new ones (orphanRemoval handles deletion)
         preference.getDateRanges().clear();
-        preference.getDestinations().clear();
+        preference.getPreferredDestinations().clear();
         preference.getInterests().clear();
+        preference.getActivities().clear();
 
         addChildEntities(preference, request);
         TripPreference updated = preferenceRepository.save(preference);
@@ -113,6 +126,7 @@ public class PreferenceService {
     /**
      * Get all group members' preferences for a trip.
      */
+    @Transactional(readOnly = true)
     public List<PreferenceResponse> getGroupPreferences(Long tripId) {
         tripService.findTripOrThrow(tripId);
         tripService.validateMembership(tripId);
@@ -126,6 +140,7 @@ public class PreferenceService {
     /**
      * Get the current user's preferences for a trip.
      */
+    @Transactional(readOnly = true)
     public PreferenceResponse getMyPreferences(Long tripId) {
         tripService.findTripOrThrow(tripId);
         tripService.validateMembership(tripId);
@@ -140,11 +155,44 @@ public class PreferenceService {
     // ==================== Helper Methods ====================
 
     private void validateBudget(PreferenceRequest request) {
-        if (request.getMinBudget() != null && request.getMaxBudget() != null) {
-            if (request.getMaxBudget().compareTo(request.getMinBudget()) < 0) {
+        BigDecimal minBudget = budgetMin(request);
+        BigDecimal maxBudget = budgetMax(request);
+        if (minBudget != null && maxBudget != null) {
+            if (maxBudget.compareTo(minBudget) < 0) {
                 throw new BadRequestException("Maximum budget must be greater than or equal to minimum budget");
             }
         }
+        LocalDate startDate = availableStartDate(request);
+        LocalDate endDate = availableEndDate(request);
+        if (startDate != null && endDate != null && endDate.isBefore(startDate)) {
+            throw new BadRequestException("Available end date must be on or after available start date");
+        }
+    }
+
+    private BigDecimal budgetMin(PreferenceRequest request) {
+        return request.getBudgetMin() != null ? request.getBudgetMin() : request.getMinBudget();
+    }
+
+    private BigDecimal budgetMax(PreferenceRequest request) {
+        return request.getBudgetMax() != null ? request.getBudgetMax() : request.getMaxBudget();
+    }
+
+    private LocalDate availableStartDate(PreferenceRequest request) {
+        if (request.getAvailableStartDate() != null) return request.getAvailableStartDate();
+        return request.getDateRanges() == null ? null : request.getDateRanges().stream()
+                .map(PreferenceRequest.DateRangeDto::getStartDate)
+                .filter(Objects::nonNull)
+                .min(LocalDate::compareTo)
+                .orElse(null);
+    }
+
+    private LocalDate availableEndDate(PreferenceRequest request) {
+        if (request.getAvailableEndDate() != null) return request.getAvailableEndDate();
+        return request.getDateRanges() == null ? null : request.getDateRanges().stream()
+                .map(PreferenceRequest.DateRangeDto::getEndDate)
+                .filter(Objects::nonNull)
+                .max(LocalDate::compareTo)
+                .orElse(null);
     }
 
     private void addChildEntities(TripPreference preference, PreferenceRequest request) {
@@ -161,13 +209,15 @@ public class PreferenceService {
         }
 
         // Add destinations
-        if (request.getDestinations() != null) {
-            for (String dest : request.getDestinations()) {
+        List<String> destinations = request.getPreferredDestinations() != null
+                ? request.getPreferredDestinations() : request.getDestinations();
+        if (destinations != null) {
+            for (String dest : destinations) {
                 PreferenceDestination destination = PreferenceDestination.builder()
                         .preference(preference)
                         .destinationName(dest)
                         .build();
-                preference.getDestinations().add(destination);
+                preference.getPreferredDestinations().add(destination);
             }
         }
 
@@ -181,6 +231,9 @@ public class PreferenceService {
                 preference.getInterests().add(preferenceInterest);
             }
         }
+        if (request.getActivities() != null) {
+            preference.getActivities().addAll(request.getActivities());
+        }
     }
 
     private PreferenceResponse mapToResponse(TripPreference pref) {
@@ -191,9 +244,23 @@ public class PreferenceService {
                         .build())
                 .collect(Collectors.toList());
 
-        List<String> destinations = pref.getDestinations().stream()
+        List<String> destinations = pref.getPreferredDestinations().stream()
                 .map(PreferenceDestination::getDestinationName)
                 .collect(Collectors.toList());
+        LocalDate availableStartDate = pref.getAvailableStartDate() != null
+                ? pref.getAvailableStartDate()
+                : pref.getDateRanges().stream()
+                        .map(PreferenceDateRange::getStartDate)
+                        .filter(Objects::nonNull)
+                        .min(LocalDate::compareTo)
+                        .orElse(null);
+        LocalDate availableEndDate = pref.getAvailableEndDate() != null
+                ? pref.getAvailableEndDate()
+                : pref.getDateRanges().stream()
+                        .map(PreferenceDateRange::getEndDate)
+                        .filter(Objects::nonNull)
+                        .max(LocalDate::compareTo)
+                        .orElse(null);
 
         List<String> interests = pref.getInterests().stream()
                 .map(PreferenceInterest::getInterest)
@@ -203,8 +270,16 @@ public class PreferenceService {
                 .id(pref.getId())
                 .userId(pref.getUser().getId())
                 .userName(pref.getUser().getName())
-                .minBudget(pref.getMinBudget())
-                .maxBudget(pref.getMaxBudget())
+                .budgetMin(pref.getBudgetMin())
+                .budgetMax(pref.getBudgetMax())
+                .availableStartDate(availableStartDate)
+                .availableEndDate(availableEndDate)
+                .preferredDestinations(destinations)
+                .activities(new ArrayList<>(pref.getActivities()))
+                .shoppingPreferences(pref.getShoppingPreferences())
+                .needsAloneTime(pref.isNeedsAloneTime())
+                .minBudget(pref.getBudgetMin())
+                .maxBudget(pref.getBudgetMax())
                 .dateRanges(dateRangeDtos)
                 .destinations(destinations)
                 .interests(interests)

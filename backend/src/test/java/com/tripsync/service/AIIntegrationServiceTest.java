@@ -51,6 +51,9 @@ class AIIntegrationServiceTest {
                           "interests": ["Food", "Nature"],
                           "preferred_environments": ["coastal"],
                           "activities": ["hiking"],
+                          "food_preferences": ["Vegetarian"],
+                          "shopping_preferences": ["Local markets"],
+                          "needs_alone_time": true,
                           "accommodation_preference": "hotel",
                           "transport_preference": "train",
                           "constraints": ["vegetarian"]
@@ -88,7 +91,11 @@ class AIIntegrationServiceTest {
                 .startDate(LocalDate.parse("2027-01-10")).endDate(LocalDate.parse("2027-01-12"))
                 .durationDays(3).minBudget(new BigDecimal("1000.00")).maxBudget(new BigDecimal("9000.00"))
                 .interests(List.of("Food", "Nature")).preferredEnvironments(List.of("coastal"))
-                .activities(List.of("hiking")).accommodationPreference("hotel")
+                .activities(List.of("hiking"))
+                .foodPreferences(List.of("Vegetarian"))
+                .shoppingPreferences(List.of("Local markets"))
+                .needsAloneTime(true)
+                .accommodationPreference("hotel")
                 .transportPreference("train").constraints(List.of("vegetarian"))
                 .build());
 
@@ -122,6 +129,8 @@ class AIIntegrationServiceTest {
                           "interests": ["Food"],
                           "activities": ["beach"],
                           "food_preferences": ["vegetarian"],
+                          "shopping_preferences": ["local markets"],
+                          "needs_alone_time": true,
                           "dietary_restrictions": [],
                           "accommodation_preference": "hotel",
                           "transport_preference": "train",
@@ -201,7 +210,9 @@ class AIIntegrationServiceTest {
                 .durationDays(3).numTravelers(3).currency("INR")
                 .minBudget(BigDecimal.ZERO).maxBudget(new BigDecimal("9000"))
                 .interests(List.of("Food")).activities(List.of("beach"))
-                .foodPreferences(List.of("vegetarian")).dietaryRestrictions(List.of())
+                .foodPreferences(List.of("vegetarian"))
+                .shoppingPreferences(List.of("local markets")).needsAloneTime(true)
+                .dietaryRestrictions(List.of())
                 .accommodationPreference("hotel").transportPreference("train")
                 .constraints(List.of()).build());
 
@@ -231,8 +242,22 @@ class AIIntegrationServiceTest {
                             "category": "budget",
                             "description": "Different budget priorities",
                             "members": [
-                              {"member_id": "1", "preference": "Low spend", "details": "Member A"},
-                              {"member_id": "2", "preference": "Premium stay", "details": null}
+                              {
+                                "member_id": "1",
+                                "preference": "Low spend",
+                                "details": "Member A",
+                                "food_preferences": ["Vegetarian"],
+                                "shopping_preferences": ["Local markets"],
+                                "needs_alone_time": true
+                              },
+                              {
+                                "member_id": "2",
+                                "preference": "Premium stay",
+                                "details": null,
+                                "food_preferences": [],
+                                "shopping_preferences": [],
+                                "needs_alone_time": false
+                              }
                             ],
                             "severity": "medium"
                           }],
@@ -276,9 +301,14 @@ class AIIntegrationServiceTest {
                         .severity("medium")
                         .members(List.of(
                                 AIConflictRequest.ConflictMember.builder()
-                                        .memberId("1").preference("Low spend").details("Member A").build(),
+                                        .memberId("1").preference("Low spend").details("Member A")
+                                        .foodPreferences(List.of("Vegetarian"))
+                                        .shoppingPreferences(List.of("Local markets"))
+                                        .needsAloneTime(true)
+                                        .build(),
                                 AIConflictRequest.ConflictMember.builder()
-                                        .memberId("2").preference("Premium stay").build()))
+                                        .memberId("2").preference("Premium stay").foodPreferences(List.of())
+                                        .shoppingPreferences(List.of()).needsAloneTime(false).build()))
                         .build()))
                 .groupPreferencesSummary("Two travelers").constraints(List.of()).build());
 

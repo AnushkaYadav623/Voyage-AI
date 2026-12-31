@@ -6,6 +6,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,13 +43,25 @@ public class TripPreference {
     private User user;
 
     @Column(name = "min_budget", precision = 12, scale = 2)
-    private BigDecimal minBudget;
+    private BigDecimal budgetMin;
 
     @Column(name = "max_budget", precision = 12, scale = 2)
-    private BigDecimal maxBudget;
+    private BigDecimal budgetMax;
+
+    @Column(name = "available_start_date")
+    private LocalDate availableStartDate;
+
+    @Column(name = "available_end_date")
+    private LocalDate availableEndDate;
 
     @Column(name = "food_preferences", length = 500)
     private String foodPreferences;
+
+    @Column(name = "shopping_preferences", length = 500)
+    private String shoppingPreferences;
+
+    @Column(name = "needs_alone_time")
+    private boolean needsAloneTime;
 
     @Column(name = "accommodation_preferences", length = 500)
     private String accommodationPreferences;
@@ -62,11 +75,41 @@ public class TripPreference {
 
     @OneToMany(mappedBy = "preference", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private List<PreferenceDestination> destinations = new ArrayList<>();
+    private List<PreferenceDestination> preferredDestinations = new ArrayList<>();
 
     @OneToMany(mappedBy = "preference", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<PreferenceInterest> interests = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(name = "preference_activities", joinColumns = @JoinColumn(name = "preference_id"))
+    @Column(name = "activity", nullable = false, length = 100)
+    @Builder.Default
+    private List<String> activities = new ArrayList<>();
+
+    public BigDecimal getMinBudget() {
+        return budgetMin;
+    }
+
+    public void setMinBudget(BigDecimal minBudget) {
+        this.budgetMin = minBudget;
+    }
+
+    public BigDecimal getMaxBudget() {
+        return budgetMax;
+    }
+
+    public void setMaxBudget(BigDecimal maxBudget) {
+        this.budgetMax = maxBudget;
+    }
+
+    public List<PreferenceDestination> getDestinations() {
+        return preferredDestinations;
+    }
+
+    public void setDestinations(List<PreferenceDestination> destinations) {
+        this.preferredDestinations = destinations;
+    }
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

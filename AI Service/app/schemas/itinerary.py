@@ -106,6 +106,12 @@ class ItineraryGenerationRequest(BaseModel):
     food_preferences: list[str] = Field(
         default_factory=list, description="Cuisines and dining preferences"
     )
+    shopping_preferences: list[str] = Field(
+        default_factory=list, description="Shopping interests and preferred experiences"
+    )
+    needs_alone_time: bool = Field(
+        default=False, description="Whether members request planned time alone during the trip"
+    )
     dietary_restrictions: list[str] = Field(
         default_factory=list, description="Dietary restrictions or allergies"
     )

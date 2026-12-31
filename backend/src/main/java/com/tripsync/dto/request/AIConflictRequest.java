@@ -45,5 +45,8 @@ public class AIConflictRequest {
         private String memberId;
         private String preference;
         private String details;
+        private List<String> foodPreferences;
+        private List<String> shoppingPreferences;
+        private Boolean needsAloneTime;
     }
 }

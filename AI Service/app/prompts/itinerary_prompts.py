@@ -14,6 +14,7 @@ Strict Operational Guidelines:
 6. Cater diligently to all specified group dietary restrictions, food preferences, mobility constraints, and travel styles.
 7. Provide 2-3 appropriate accommodation suggestions matching the target lodging preference and group size.
 8. State clear logistical planning notes and operational assumptions (e.g. advance bookings, airport transfers, local holidays).
+9. Respect requests for shopping experiences and planned alone time while keeping shared activities inclusive.
 """
 
 
@@ -29,6 +30,8 @@ def build_itinerary_prompt(request: ItineraryGenerationRequest) -> str:
     interests_str = ", ".join(request.interests) if request.interests else "General highlights"
     activities_str = ", ".join(request.activities) if request.activities else "Sightseeing and leisure"
     food_str = ", ".join(request.food_preferences) if request.food_preferences else "Local cuisine"
+    shopping_str = ", ".join(request.shopping_preferences) if request.shopping_preferences else "None specified"
+    alone_time_str = "Yes" if request.needs_alone_time else "No"
     diet_str = ", ".join(request.dietary_restrictions) if request.dietary_restrictions else "None"
     constraints_str = ", ".join(request.constraints) if request.constraints else "None"
 
@@ -46,6 +49,8 @@ Trip Specifications:
 - Travel Interests: {interests_str}
 - Preferred Activities: {activities_str}
 - Food Preferences: {food_str}
+- Shopping Preferences: {shopping_str}
+- Planned Alone Time Needed: {alone_time_str}
 - Dietary Restrictions: {diet_str}
 - Preferred Accommodation Style: {request.accommodation_preference or 'Convenient mid-tier hotel or vacation rental'}
 - Preferred Transportation: {request.transport_preference or 'Walkable, public transit, and occasional rideshare'}
