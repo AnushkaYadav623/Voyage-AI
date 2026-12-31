@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import { useTripSyncListener } from "../hooks/useTripSocket";
 import type {
   ItineraryProposal,
   ItineraryVersion,
@@ -30,11 +31,12 @@ type ProposalMode = "ADD" | "EDIT";
 
 const TIME_SLOTS = ["MORNING", "AFTERNOON", "EVENING"] as const;
 
-export default function Itinerary() {
+export default function Itinerary({ embeddedSection }: { embeddedSection?: PageTab }) {
   const { tripId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [tab, setTab] = useState<PageTab>("itinerary");
+  const [tab, setTab] = useState<PageTab>(embeddedSection ?? "itinerary");
+  const visibleTab = embeddedSection ?? tab;
   const [itineraries, setItineraries] = useState<ItineraryVersion[]>([]);
   const [proposals, setProposals] = useState<ItineraryProposal[]>([]);
   const [members, setMembers] = useState<TripMemberRecord[]>([]);
@@ -199,8 +201,7 @@ export default function Itinerary() {
     }
   };
 
-  const loadComparison = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const fetchComparison = useCallback(async () => {
     if (!tripId) return;
     setError("");
     setComparisonLoading(true);
@@ -215,23 +216,39 @@ export default function Itinerary() {
     } finally {
       setComparisonLoading(false);
     }
+  }, [origin, tripId]);
+
+  const loadComparison = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void fetchComparison();
   };
+
+  useTripSyncListener(tripId, (event) => {
+    if (event.eventType === "ITINERARY_UPDATED" && tripId) {
+      void refreshWorkspace(tripId).catch(() => setError("Unable to refresh the itinerary."));
+    }
+    if (event.eventType === "POLL_UPDATED" && visibleTab === "compare") {
+      void fetchComparison();
+    }
+  });
 
   if (!tripId) return <PageMessage message="Trip ID is missing." />;
   if (loading) return <PageMessage message="Loading itinerary..." />;
 
   return (
-    <div className="min-h-screen bg-[#f8f8f3] px-4 py-8 md:px-8">
-      <main className="mx-auto max-w-5xl">
-        <button
-          onClick={() => navigate(`/trips/${tripId}`)}
-          className="mb-6 flex items-center gap-2 text-sm font-medium text-[#174d42] hover:underline"
-        >
-          <ArrowLeft size={17} />
-          Back to Trip Workspace
-        </button>
+    <div className={embeddedSection ? "" : "min-h-screen bg-[#f8f8f3] px-4 py-8 md:px-8"}>
+      <main className={embeddedSection ? "w-full" : "mx-auto max-w-5xl"}>
+        {!embeddedSection && (
+          <button
+            onClick={() => navigate(`/trips/${tripId}`)}
+            className="mb-6 flex items-center gap-2 text-sm font-medium text-[#174d42] hover:underline"
+          >
+            <ArrowLeft size={17} />
+            Back to Trip Workspace
+          </button>
+        )}
 
-        <header className="mb-7">
+        {!embeddedSection && <header className="mb-7">
           <div className="mb-3 flex items-center gap-2 text-[#75a995]">
             <Sparkles size={19} />
             <span className="text-sm font-semibold uppercase tracking-wider">Group travel planning</span>
@@ -240,12 +257,14 @@ export default function Itinerary() {
           <p className="mt-2 text-gray-600">
             Collaborate on the schedule and compare estimated transport, hotels, and food.
           </p>
-        </header>
+        </header>}
 
-        <div className="mb-6 flex gap-2 border-b border-gray-200">
-          <TabButton active={tab === "itinerary"} onClick={() => setTab("itinerary")}>Itinerary & approvals</TabButton>
-          <TabButton active={tab === "compare"} onClick={() => setTab("compare")}>AI travel & price compare</TabButton>
-        </div>
+        {!embeddedSection && (
+          <div className="mb-6 flex gap-2 border-b border-gray-200">
+            <TabButton active={tab === "itinerary"} onClick={() => setTab("itinerary")}>Itinerary & approvals</TabButton>
+            <TabButton active={tab === "compare"} onClick={() => setTab("compare")}>AI travel & price compare</TabButton>
+          </div>
+        )}
 
         {error && (
           <div role="alert" className="mb-5 flex items-center justify-between rounded-xl bg-red-50 p-3 text-sm text-red-700">
@@ -254,7 +273,7 @@ export default function Itinerary() {
           </div>
         )}
 
-        {tab === "itinerary" ? (
+        {visibleTab === "itinerary" ? (
           <>
             {pendingProposals.length > 0 && (
               <section className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-5">

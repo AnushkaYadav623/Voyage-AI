@@ -3,6 +3,8 @@ package com.tripsync.service;
 import com.tripsync.dto.request.ItineraryProposalRequest;
 import com.tripsync.dto.response.ItineraryProposalResponse;
 import com.tripsync.entity.*;
+import com.tripsync.event.TripEventPublisher;
+import com.tripsync.event.TripEventType;
 import com.tripsync.exception.BadRequestException;
 import com.tripsync.exception.ResourceNotFoundException;
 import com.tripsync.repository.ItineraryChangeProposalRepository;
@@ -25,17 +27,20 @@ public class ItineraryProposalService {
     private final TripMemberRepository tripMemberRepository;
     private final TripService tripService;
     private final UserService userService;
+    private final TripEventPublisher tripEventPublisher;
 
     public ItineraryProposalService(ItineraryChangeProposalRepository proposalRepository,
                                     ItineraryRepository itineraryRepository,
                                     TripMemberRepository tripMemberRepository,
                                     TripService tripService,
-                                    UserService userService) {
+                                    UserService userService,
+                                    TripEventPublisher tripEventPublisher) {
         this.proposalRepository = proposalRepository;
         this.itineraryRepository = itineraryRepository;
         this.tripMemberRepository = tripMemberRepository;
         this.tripService = tripService;
         this.userService = userService;
+        this.tripEventPublisher = tripEventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -68,6 +73,7 @@ public class ItineraryProposalService {
             proposal.getChanges().add(toChange(proposal, changeRequest));
         }
         ItineraryChangeProposal saved = proposalRepository.save(proposal);
+        tripEventPublisher.publish(tripId, TripEventType.ITINERARY_UPDATED, saved.getId());
         return mapToResponse(saved, activeMemberIds(tripId));
     }
 
@@ -91,7 +97,9 @@ public class ItineraryProposalService {
             commitChanges(proposal);
             proposal.setStatus(ItineraryChangeProposal.ProposalStatus.APPROVED);
         }
-        return mapToResponse(proposalRepository.save(proposal), activeMemberIds);
+        ItineraryChangeProposal saved = proposalRepository.save(proposal);
+        tripEventPublisher.publish(tripId, TripEventType.ITINERARY_UPDATED, saved.getId());
+        return mapToResponse(saved, activeMemberIds);
     }
 
     @Transactional
@@ -104,7 +112,9 @@ public class ItineraryProposalService {
         TripMember member = currentMember(tripId);
         proposal.setRejectedByMemberId(member.getId());
         proposal.setStatus(ItineraryChangeProposal.ProposalStatus.REJECTED);
-        return mapToResponse(proposalRepository.save(proposal), activeMemberIds(tripId));
+        ItineraryChangeProposal saved = proposalRepository.save(proposal);
+        tripEventPublisher.publish(tripId, TripEventType.ITINERARY_UPDATED, saved.getId());
+        return mapToResponse(saved, activeMemberIds(tripId));
     }
 
     private void validateChange(Itinerary itinerary, ItineraryProposalRequest.ChangeRequest change) {

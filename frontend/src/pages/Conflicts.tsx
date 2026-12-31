@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import api from "../services/api";
 import type { Poll, TripConflict } from "../types";
+import { useTripSyncListener } from "../hooks/useTripSocket";
 
 interface ApiResponse<T> {
   data: T;
@@ -54,7 +55,7 @@ function readable(value: string) {
   return value.charAt(0) + value.slice(1).toLowerCase();
 }
 
-export default function Conflicts() {
+export default function Conflicts({ embedded = false }: { embedded?: boolean }) {
   const { tripId } = useParams();
   const navigate = useNavigate();
   const [conflicts, setConflicts] = useState<TripConflict[]>([]);
@@ -93,12 +94,14 @@ export default function Conflicts() {
 
   useEffect(() => {
     const initialRefresh = window.setTimeout(() => void loadBoard(), 0);
-    const refreshTimer = window.setInterval(() => void loadBoard(), 15000);
-    return () => {
-      window.clearTimeout(initialRefresh);
-      window.clearInterval(refreshTimer);
-    };
+    return () => window.clearTimeout(initialRefresh);
   }, [loadBoard]);
+
+  useTripSyncListener(tripId, (event) => {
+    if (event.eventType === "CONFLICT_UPDATED" || event.eventType === "POLL_UPDATED") {
+      void loadBoard();
+    }
+  });
 
   const analyzeConflicts = async () => {
     if (!tripId) return;
@@ -205,15 +208,17 @@ export default function Conflicts() {
   const openConflicts = conflicts.filter((conflict) => conflict.status === "OPEN").length;
 
   return (
-    <div className="min-h-screen bg-[#f8f8f3] px-4 py-10">
-      <div className="mx-auto max-w-5xl">
-        <button
-          onClick={() => navigate(`/trips/${tripId}`)}
-          className="mb-6 flex items-center gap-2 text-sm font-medium text-[#174d42] hover:underline"
-        >
-          <ArrowLeft size={17} />
-          Back to Trip Workspace
-        </button>
+    <div className={embedded ? "" : "min-h-screen bg-[#f8f8f3] px-4 py-10"}>
+      <div className={embedded ? "w-full" : "mx-auto max-w-5xl"}>
+        {!embedded && (
+          <button
+            onClick={() => navigate(`/trips/${tripId}`)}
+            className="mb-6 flex items-center gap-2 text-sm font-medium text-[#174d42] hover:underline"
+          >
+            <ArrowLeft size={17} />
+            Back to Trip Workspace
+          </button>
+        )}
 
         <header className="mb-8">
           <div className="mb-3 flex items-center gap-2 text-[#75a995]">
@@ -415,7 +420,7 @@ export default function Conflicts() {
               ))}
             </div>
           )}
-          <p className="mt-3 text-xs text-gray-500">Vote totals refresh automatically every 15 seconds.</p>
+          <p className="mt-3 text-xs text-gray-500">Vote totals update live for connected trip members.</p>
         </section>
       </div>
 

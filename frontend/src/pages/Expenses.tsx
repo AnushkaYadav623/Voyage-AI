@@ -10,13 +10,14 @@ import {
   Wallet,
 } from "lucide-react";
 import api, { getTripById } from "../services/api";
+import { useTripSyncListener } from "../hooks/useTripSocket";
 import type { ExpenseOverview, Trip, TripMemberRecord } from "../types";
 
 interface ApiResponse<T> {
   data: T;
 }
 
-export default function Expenses() {
+export default function Expenses({ embedded = false }: { embedded?: boolean }) {
   const { tripId } = useParams();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [overview, setOverview] = useState<ExpenseOverview | null>(null);
@@ -57,6 +58,19 @@ export default function Expenses() {
       cancelled = true;
     };
   }, [tripId]);
+
+  useTripSyncListener(tripId, (event) => {
+    if (event.eventType !== "POLL_UPDATED" || !tripId) return;
+    Promise.all([
+      getTripById(tripId),
+      api.get<ApiResponse<ExpenseOverview>>(`/trips/${tripId}/expenses`),
+    ])
+      .then(([tripResponse, expenseResponse]) => {
+        setTrip(tripResponse);
+        setOverview(expenseResponse.data.data);
+      })
+      .catch(() => setError("Unable to refresh the expense overview."));
+  });
 
   const handleAddExpense = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -136,17 +150,19 @@ export default function Expenses() {
   const remainingBudget = budget - totalExpenses;
 
   return (
-    <div className="min-h-screen bg-[#f6f8f5] px-5 py-8 md:px-10">
-      <main className="mx-auto max-w-6xl">
-        <Link
-          to={`/trips/${tripId}`}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#174d42]"
-        >
-          <ArrowLeft size={17} />
-          Back to Trip Workspace
-        </Link>
+    <div className={embedded ? "" : "min-h-screen bg-[#f6f8f5] px-5 py-8 md:px-10"}>
+      <main className={embedded ? "w-full" : "mx-auto max-w-6xl"}>
+        {!embedded && (
+          <Link
+            to={`/trips/${tripId}`}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#174d42]"
+          >
+            <ArrowLeft size={17} />
+            Back to Trip Workspace
+          </Link>
+        )}
 
-        <header className="mt-7">
+        <header className={embedded ? "" : "mt-7"}>
           <h1 className="text-3xl font-bold text-[#193b35]">Group Expenses</h1>
           <p className="mt-2 text-gray-500">Track and settle spending for {trip.name}.</p>
         </header>

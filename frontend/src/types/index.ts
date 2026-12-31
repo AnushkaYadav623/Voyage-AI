@@ -130,7 +130,25 @@ export interface TripMemberRecord {
   id: number;
   userId: number;
   userName: string;
+  userEmail?: string;
   role: "ADMIN" | "MEMBER";
+  joinedAt?: string;
+}
+
+export interface ChatMessage {
+  id: number;
+  tripId: number;
+  senderUserId: number;
+  senderName: string;
+  content: string;
+  sentAt: string;
+}
+
+export interface TripSyncEvent {
+  tripId: number;
+  eventType: "CONFLICT_UPDATED" | "POLL_UPDATED" | "ITINERARY_UPDATED" | "PREFERENCE_UPDATED";
+  entityId: number | null;
+  occurredAt: string;
 }
 
 export interface ItineraryActivity {

@@ -5,6 +5,8 @@ import com.tripsync.dto.response.ConflictRecordResponse;
 import com.tripsync.entity.Conflict;
 import com.tripsync.entity.Trip;
 import com.tripsync.entity.User;
+import com.tripsync.event.TripEventPublisher;
+import com.tripsync.event.TripEventType;
 import com.tripsync.repository.ConflictRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,12 +20,14 @@ public class ConflictService {
     private final ConflictRepository conflictRepository;
     private final TripService tripService;
     private final UserService userService;
+    private final TripEventPublisher tripEventPublisher;
 
     public ConflictService(ConflictRepository conflictRepository, TripService tripService,
-                           UserService userService) {
+                           UserService userService, TripEventPublisher tripEventPublisher) {
         this.conflictRepository = conflictRepository;
         this.tripService = tripService;
         this.userService = userService;
+        this.tripEventPublisher = tripEventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -46,7 +50,9 @@ public class ConflictService {
                 .type(request.getType())
                 .description(request.getDescription().trim())
                 .build();
-        return mapToResponse(conflictRepository.save(conflict));
+        Conflict savedConflict = conflictRepository.save(conflict);
+        tripEventPublisher.publish(tripId, TripEventType.CONFLICT_UPDATED, savedConflict.getId());
+        return mapToResponse(savedConflict);
     }
 
     public ConflictRecordResponse mapToResponse(Conflict conflict) {

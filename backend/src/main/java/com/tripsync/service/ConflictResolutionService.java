@@ -4,6 +4,8 @@ import com.tripsync.dto.request.AIConflictRequest;
 import com.tripsync.dto.response.AIConflictResponse;
 import com.tripsync.dto.response.ConflictResponse;
 import com.tripsync.entity.*;
+import com.tripsync.event.TripEventPublisher;
+import com.tripsync.event.TripEventType;
 import com.tripsync.repository.ConflictRepository;
 import com.tripsync.repository.TripPreferenceRepository;
 import org.slf4j.Logger;
@@ -38,17 +40,20 @@ public class ConflictResolutionService {
     private final TripService tripService;
     private final ConflictRepository conflictRepository;
     private final UserService userService;
+    private final TripEventPublisher tripEventPublisher;
 
     public ConflictResolutionService(TripPreferenceRepository preferenceRepository,
                                      AIIntegrationService aiIntegrationService,
                                      TripService tripService,
                                      ConflictRepository conflictRepository,
-                                     UserService userService) {
+                                     UserService userService,
+                                     TripEventPublisher tripEventPublisher) {
         this.preferenceRepository = preferenceRepository;
         this.aiIntegrationService = aiIntegrationService;
         this.tripService = tripService;
         this.conflictRepository = conflictRepository;
         this.userService = userService;
+        this.tripEventPublisher = tripEventPublisher;
     }
 
     /**
@@ -78,6 +83,9 @@ public class ConflictResolutionService {
         }
         AIConflictResponse aiResponse = aiIntegrationService.analyzeConflicts(aiRequest);
         persistAiConflicts(trip, aiResponse);
+        if (aiResponse.getResolutions() != null && !aiResponse.getResolutions().isEmpty()) {
+            tripEventPublisher.publish(tripId, TripEventType.CONFLICT_UPDATED, null);
+        }
 
         return mapToConflictResponse(tripId, aiResponse);
     }

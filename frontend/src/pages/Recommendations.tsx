@@ -44,11 +44,6 @@ export default function Recommendations() {
 
   const handleSelect = (name: string) => {
     setSelectedDestination(name);
-
-    localStorage.setItem(
-      `voyageSelectedDestination_${tripId}`,
-      name
-    );
   };
 
   return (

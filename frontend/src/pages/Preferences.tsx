@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import { useTripSyncListener } from "../hooks/useTripSocket";
 import type { TripPreference } from "../types";
 
 interface ApiResponse<T> {
@@ -90,7 +91,7 @@ function preferenceToForm(preference?: TripPreference): PreferenceForm {
   };
 }
 
-export default function Preferences() {
+export default function Preferences({ embedded = false }: { embedded?: boolean }) {
   const { tripId } = useParams();
   const { user } = useAuth();
   const [members, setMembers] = useState<TripPreference[]>([]);
@@ -121,6 +122,14 @@ export default function Preferences() {
       active = false;
     };
   }, [tripId, user?.id]);
+
+  useTripSyncListener(tripId, (event) => {
+    if (event.eventType !== "PREFERENCE_UPDATED" || !tripId) return;
+    api
+      .get<ApiResponse<TripPreference[]>>(`/trips/${tripId}/preferences`)
+      .then((response) => setMembers(response.data.data))
+      .catch((error: unknown) => setMessage(getErrorMessage(error)));
+  });
 
   const togglePreference = (field: "activities" | "interests", value: string) => {
     setForm((previous) => ({
@@ -191,16 +200,18 @@ export default function Preferences() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8f8f3] px-4 py-10">
-      <div className="mx-auto max-w-6xl">
-        <Link
-          to={`/trips/${tripId}`}
-          className="text-sm font-medium text-[#174d42] hover:underline"
-        >
-          ← Back to Trip Workspace
-        </Link>
+    <div className={embedded ? "" : "min-h-screen bg-[#f8f8f3] px-4 py-10"}>
+      <div className={embedded ? "w-full" : "mx-auto max-w-6xl"}>
+        {!embedded && (
+          <Link
+            to={`/trips/${tripId}`}
+            className="text-sm font-medium text-[#174d42] hover:underline"
+          >
+            ← Back to Trip Workspace
+          </Link>
+        )}
 
-        <header className="mb-8 mt-6">
+        <header className={`mb-8 ${embedded ? "mt-0" : "mt-6"}`}>
           <p className="text-sm font-semibold uppercase tracking-wider text-[#75a995]">
             Plan Together
           </p>

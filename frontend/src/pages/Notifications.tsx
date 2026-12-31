@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -22,33 +22,6 @@ interface Notification {
   read: boolean;
 }
 
-const sampleNotifications: Notification[] = [
-  {
-    id: 1,
-    title: "Welcome to Voyage AI!",
-    message: "Start planning your next group adventure.",
-    category: "General",
-    date: new Date().toISOString(),
-    read: false,
-  },
-  {
-    id: 2,
-    title: "Complete your trip preferences",
-    message: "Share your budget and interests to help your group plan.",
-    category: "Trip Updates",
-    date: new Date().toISOString(),
-    read: false,
-  },
-  {
-    id: 3,
-    title: "Group voting is ready",
-    message: "Visit the voting section to select your preferred destination.",
-    category: "Voting",
-    date: new Date().toISOString(),
-    read: true,
-  },
-];
-
 const categoryIcons: Record<string, typeof Bell> = {
   General: Info,
   "Trip Updates": CalendarDays,
@@ -61,31 +34,8 @@ export default function Notifications() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [filter, setFilter] = useState("All");
 
-  useEffect(() => {
-    const saved = localStorage.getItem("voyageNotifications");
-
-    if (saved) {
-      try {
-        setNotifications(JSON.parse(saved));
-      } catch {
-        setNotifications(sampleNotifications);
-        localStorage.setItem(
-          "voyageNotifications",
-          JSON.stringify(sampleNotifications)
-        );
-      }
-    } else {
-      setNotifications(sampleNotifications);
-      localStorage.setItem(
-        "voyageNotifications",
-        JSON.stringify(sampleNotifications)
-      );
-    }
-  }, []);
-
   const saveNotifications = (updated: Notification[]) => {
     setNotifications(updated);
-    localStorage.setItem("voyageNotifications", JSON.stringify(updated));
   };
 
   const unreadCount = notifications.filter((item) => !item.read).length;

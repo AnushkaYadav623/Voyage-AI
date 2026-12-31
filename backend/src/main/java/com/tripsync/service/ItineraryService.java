@@ -7,6 +7,8 @@ import com.tripsync.dto.response.AIItineraryModificationResponse;
 import com.tripsync.dto.response.AIItineraryResponse;
 import com.tripsync.dto.response.ItineraryResponse;
 import com.tripsync.entity.*;
+import com.tripsync.event.TripEventPublisher;
+import com.tripsync.event.TripEventType;
 import com.tripsync.exception.AIServiceException;
 import com.tripsync.exception.ResourceNotFoundException;
 import com.tripsync.repository.DestinationRepository;
@@ -49,17 +51,20 @@ public class ItineraryService {
     private final TripPreferenceRepository preferenceRepository;
     private final AIIntegrationService aiIntegrationService;
     private final TripService tripService;
+    private final TripEventPublisher tripEventPublisher;
 
     public ItineraryService(ItineraryRepository itineraryRepository,
                             DestinationRepository destinationRepository,
                             TripPreferenceRepository preferenceRepository,
                             AIIntegrationService aiIntegrationService,
-                            TripService tripService) {
+                            TripService tripService,
+                            TripEventPublisher tripEventPublisher) {
         this.itineraryRepository = itineraryRepository;
         this.destinationRepository = destinationRepository;
         this.preferenceRepository = preferenceRepository;
         this.aiIntegrationService = aiIntegrationService;
         this.tripService = tripService;
+        this.tripEventPublisher = tripEventPublisher;
     }
 
     /**
@@ -81,6 +86,7 @@ public class ItineraryService {
                 trip, aiResponse.getDays(), aiResponse.getDestination(), aiResponse.getDurationDays(),
                 aiResponse.getBudgetSummary().getTotalEstimatedCost(), nextVersion);
         Itinerary saved = itineraryRepository.save(itinerary);
+        tripEventPublisher.publish(tripId, TripEventType.ITINERARY_UPDATED, saved.getId());
 
         logger.info("Generated itinerary v{} for trip {}", nextVersion, tripId);
         return mapToResponse(saved);
@@ -171,6 +177,7 @@ public class ItineraryService {
                 (request.getModificationType() != null ? request.getModificationType() : "General modification"));
 
         Itinerary saved = itineraryRepository.save(modified);
+        tripEventPublisher.publish(tripId, TripEventType.ITINERARY_UPDATED, saved.getId());
         logger.info("Modified itinerary: created v{} from v{} for trip {}", nextVersion, existing.getVersion(), tripId);
 
         return mapToResponse(saved);

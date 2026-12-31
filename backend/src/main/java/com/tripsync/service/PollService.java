@@ -4,6 +4,8 @@ import com.tripsync.dto.request.CreatePollRequest;
 import com.tripsync.dto.request.PollVoteRequest;
 import com.tripsync.dto.response.PollResponse;
 import com.tripsync.entity.*;
+import com.tripsync.event.TripEventPublisher;
+import com.tripsync.event.TripEventType;
 import com.tripsync.exception.BadRequestException;
 import com.tripsync.exception.ResourceNotFoundException;
 import com.tripsync.repository.ConflictRepository;
@@ -37,16 +39,19 @@ public class PollService {
     private final ConflictRepository conflictRepository;
     private final TripService tripService;
     private final UserService userService;
+    private final TripEventPublisher tripEventPublisher;
 
     public PollService(PollRepository pollRepository, PollOptionRepository pollOptionRepository,
                       PollVoteRepository pollVoteRepository, ConflictRepository conflictRepository,
-                      TripService tripService, UserService userService) {
+                      TripService tripService, UserService userService,
+                      TripEventPublisher tripEventPublisher) {
         this.pollRepository = pollRepository;
         this.pollOptionRepository = pollOptionRepository;
         this.pollVoteRepository = pollVoteRepository;
         this.conflictRepository = conflictRepository;
         this.tripService = tripService;
         this.userService = userService;
+        this.tripEventPublisher = tripEventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -106,6 +111,7 @@ public class PollService {
                 .voteCount(0)
                 .build()));
         Poll savedPoll = pollRepository.save(poll);
+        tripEventPublisher.publish(tripId, TripEventType.POLL_UPDATED, savedPoll.getId());
         return mapToResponse(savedPoll, creator.getId());
     }
 
@@ -143,6 +149,7 @@ public class PollService {
             pollVoteRepository.save(existingVote);
         }
         pollOptionRepository.saveAll(poll.getOptions());
+        tripEventPublisher.publish(poll.getTrip().getId(), TripEventType.POLL_UPDATED, poll.getId());
         return mapToResponse(poll, currentUser.getId());
     }
 
@@ -166,7 +173,13 @@ public class PollService {
         if (poll.getConflict() != null) {
             poll.getConflict().setStatus(Conflict.ConflictStatus.RESOLVED);
         }
-        return mapToResponse(pollRepository.save(poll), currentUserId);
+        Poll savedPoll = pollRepository.save(poll);
+        tripEventPublisher.publish(savedPoll.getTrip().getId(), TripEventType.POLL_UPDATED, savedPoll.getId());
+        if (savedPoll.getConflict() != null) {
+            tripEventPublisher.publish(savedPoll.getTrip().getId(),
+                    TripEventType.CONFLICT_UPDATED, savedPoll.getConflict().getId());
+        }
+        return mapToResponse(savedPoll, currentUserId);
     }
 
     private Poll findPollOrThrow(Long pollId) {

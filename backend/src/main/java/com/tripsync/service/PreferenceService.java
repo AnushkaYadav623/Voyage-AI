@@ -3,6 +3,8 @@ package com.tripsync.service;
 import com.tripsync.dto.request.PreferenceRequest;
 import com.tripsync.dto.response.PreferenceResponse;
 import com.tripsync.entity.*;
+import com.tripsync.event.TripEventPublisher;
+import com.tripsync.event.TripEventType;
 import com.tripsync.exception.BadRequestException;
 import com.tripsync.exception.DuplicateResourceException;
 import com.tripsync.exception.ResourceNotFoundException;
@@ -36,13 +38,16 @@ public class PreferenceService {
     private final TripPreferenceRepository preferenceRepository;
     private final TripService tripService;
     private final UserService userService;
+    private final TripEventPublisher tripEventPublisher;
 
     public PreferenceService(TripPreferenceRepository preferenceRepository,
                              TripService tripService,
-                             UserService userService) {
+                             UserService userService,
+                             TripEventPublisher tripEventPublisher) {
         this.preferenceRepository = preferenceRepository;
         this.tripService = tripService;
         this.userService = userService;
+        this.tripEventPublisher = tripEventPublisher;
     }
 
     /**
@@ -82,6 +87,7 @@ public class PreferenceService {
 
         addChildEntities(preference, request);
         TripPreference saved = preferenceRepository.save(preference);
+        tripEventPublisher.publish(tripId, TripEventType.PREFERENCE_UPDATED, saved.getId());
         logger.info("Preferences submitted for trip {} by user {}", tripId, currentUser.getEmail());
 
         return mapToResponse(saved);
@@ -118,6 +124,7 @@ public class PreferenceService {
 
         addChildEntities(preference, request);
         TripPreference updated = preferenceRepository.save(preference);
+        tripEventPublisher.publish(tripId, TripEventType.PREFERENCE_UPDATED, updated.getId());
         logger.info("Preferences updated for trip {} by user {}", tripId, currentUserId);
 
         return mapToResponse(updated);

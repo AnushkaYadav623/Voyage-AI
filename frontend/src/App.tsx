@@ -1,9 +1,10 @@
 import {
   BrowserRouter,
+  Navigate,
   Routes,
   Route,
-  Navigate,
   Outlet,
+  useParams,
 } from "react-router-dom";
 
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -15,13 +16,8 @@ import Dashboard from "./pages/Dashboard";
 import CreateTrip from "./pages/CreateTrip";
 import JoinTrip from "./pages/JoinTrip";
 import TripWorkspace from "./pages/TripWorkspace";
-import Preferences from "./pages/Preferences";
 import Recommendations from "./pages/Recommendations";
-import Voting from "./pages/Voting";
-import Conflicts from "./pages/Conflicts";
-import Itinerary from "./pages/Itinerary";
 import ModifyTrip from "./pages/ModifyTrip";
-import Expenses from "./pages/Expenses";
 import Notifications from "./pages/Notifications";
 import Profile from "./pages/Profile";
 
@@ -30,6 +26,13 @@ function ProtectedLayout() {
   const { user } = useAuth();
 
   return user ? <Outlet /> : <Navigate to="/login" replace />;
+}
+
+function TripModuleRedirect({ tab }: { tab: string }) {
+  const { tripId } = useParams();
+  return tripId
+    ? <Navigate to={`/trips/${tripId}?tab=${tab}`} replace />
+    : <Navigate to="/dashboard" replace />;
 }
 
 function AppRoutes() {
@@ -46,13 +49,13 @@ function AppRoutes() {
         <Route path="/join-trip" element={<JoinTrip />} />
 
         <Route path="/trips/:tripId" element={<TripWorkspace />} />
-        <Route path="/preferences/:tripId" element={<Preferences />} />
+        <Route path="/preferences/:tripId" element={<TripModuleRedirect tab="overview" />} />
         <Route path="/recommendations/:tripId" element={<Recommendations />} />
-        <Route path="/voting/:tripId" element={<Voting />} />
-        <Route path="/conflicts/:tripId" element={<Conflicts />} />
-        <Route path="/itinerary/:tripId" element={<Itinerary />} />
+        <Route path="/voting/:tripId" element={<TripModuleRedirect tab="conflicts" />} />
+        <Route path="/conflicts/:tripId" element={<TripModuleRedirect tab="conflicts" />} />
+        <Route path="/itinerary/:tripId" element={<TripModuleRedirect tab="itinerary" />} />
         <Route path="/modify-trip/:tripId" element={<ModifyTrip />} />
-        <Route path="/expenses/:tripId" element={<Expenses />} />
+        <Route path="/expenses/:tripId" element={<TripModuleRedirect tab="expenses" />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/profile" element={<Profile />} />
       </Route>

@@ -6,6 +6,7 @@ import com.tripsync.entity.PollOption;
 import com.tripsync.entity.PollVote;
 import com.tripsync.entity.Trip;
 import com.tripsync.entity.User;
+import com.tripsync.event.TripEventPublisher;
 import com.tripsync.dto.request.PollVoteRequest;
 import com.tripsync.repository.ConflictRepository;
 import com.tripsync.repository.PollOptionRepository;
@@ -99,6 +100,7 @@ class PollServiceTest {
         ConflictRepository conflicts = mock(ConflictRepository.class);
         TripService trips = mock(TripService.class);
         UserService users = mock(UserService.class);
+        TripEventPublisher tripEventPublisher = mock(TripEventPublisher.class);
         User creator = User.builder().id(2L).name("Organizer").build();
         poll.setCreatedBy(creator);
         when(polls.findById(poll.getId())).thenReturn(Optional.of(poll));
@@ -106,7 +108,7 @@ class PollServiceTest {
         when(votes.findByPollIdAndUserId(poll.getId(), creator.getId()))
                 .thenReturn(Optional.ofNullable(existingVote));
         when(users.getCurrentUserId()).thenReturn(creator.getId());
-        return new PollService(polls, options, votes, conflicts, trips, users);
+        return new PollService(polls, options, votes, conflicts, trips, users, tripEventPublisher);
     }
 
     private Poll poll(Poll.PollType type, Trip trip, Conflict conflict, PollOption... options) {
