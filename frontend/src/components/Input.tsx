@@ -7,8 +7,10 @@ interface Props extends InputHTMLAttributes<HTMLInputElement> {
 export default function Input({ label, ...props }: Props) {
   return (
     <div className="mb-4">
+      
       <label className="mb-2 block text-sm font-medium text-gray-700">
         {label}
+        
       </label>
 
       <input
